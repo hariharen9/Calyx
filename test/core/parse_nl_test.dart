@@ -1,0 +1,83 @@
+import 'package:calyx/core/nlp/parse_nl.dart';
+import 'package:calyx/data/models/item.dart';
+import 'package:calyx/core/recurrence/recurrence.dart';
+import 'package:calyx/core/nlp/try_math.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// The frozen clock required by PLAN.md Phase 2: Wednesday 14 October 2026,
+/// 14:30:30.
+final DateTime now = DateTime(2026, 10, 14, 14, 30, 30);
+
+void main() {
+  group('parseNL vectors', () {
+    test('dentist next tue 4pm', () {
+      final p = parseNL('dentist next tue 4pm', now);
+      expect(p.type, ItemType.event);
+      expect(p.title, 'Dentist');
+      expect(p.date, '2026-10-20');
+      expect(p.start, '16:00');
+      expect(p.end, '17:00');
+    });
+
+    test('pay rent fri !high', () {
+      final p = parseNL('pay rent fri !high', now);
+      expect(p.type, ItemType.task);
+      expect(p.title, 'Pay rent');
+      expect(p.date, '2026-10-16');
+      expect(p.pri, 'high');
+      expect(p.start, isNull);
+    });
+
+    test('standup every weekday 9:30', () {
+      final p = parseNL('standup every weekday 9:30', now);
+      expect(p.type, ItemType.event);
+      expect(p.title, 'Standup');
+      expect(p.date, '2026-10-14');
+      expect(p.start, '09:30');
+      expect(p.end, '10:30');
+      expect(p.repeat, kRepeatPresets['weekdays']);
+    });
+
+    test('remind me in 20m to stretch', () {
+      final p = parseNL('remind me in 20m to stretch', now);
+      expect(p.type, ItemType.reminder);
+      expect(p.title, 'Stretch');
+      expect(p.date, '2026-10-14');
+      expect(p.start, '14:51');
+    });
+
+    test('a bare month-day becomes a jump card', () {
+      final p = parseNL('dec 25', now);
+      expect(p.pure, isTrue);
+      expect(p.date, '2026-12-25');
+      expect(p.valid, isFalse);
+    });
+
+    test('bare weekdays resolve without a type prefix', () {
+      final p = parseNL('sunday', now);
+      expect(p.pure, isTrue);
+      expect(p.date, '2026-10-18');
+    });
+  });
+
+  group('tryMath vectors', () {
+    test('days until dec 25', () {
+      final m = tryMath('days until dec 25', now)!;
+      expect(m.big, '72 days');
+      expect(m.small, 'until Friday, 25 December');
+    });
+
+    test('9am ist in new york', () {
+      final m = tryMath('9am ist in new york', now, hour: '24h')!;
+      expect(m.big, '23:30');
+      expect(m.small, contains('09:00 IST'));
+      expect(m.small, contains('previous day'));
+    });
+
+    test('calculator and relative dates', () {
+      expect(tryMath('12 * 3 + 4', now)!.big, '40');
+      expect(tryMath('3 weeks from today', now)!.date, '2026-11-04');
+      expect(tryMath('10 days ago', now)!.date, '2026-10-04');
+    });
+  });
+}

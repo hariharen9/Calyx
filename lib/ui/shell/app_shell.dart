@@ -1,0 +1,155 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'shell_exports.dart';
+
+/// Tabs, overlays, dock host and the Android back stack (PLAN.md 3.A).
+class AppShell extends ConsumerStatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  ConsumerState<AppShell> createState() => AppShellState();
+}
+
+class AppShellState extends ConsumerState<AppShell> {
+  final ScrollController view = ScrollController();
+  final TextEditingController quick = TextEditingController();
+  final FocusNode quickFocus = FocusNode();
+  PageKind? _lastPage;
+
+  @override
+  void dispose() {
+    view.dispose();
+    quick.dispose();
+    quickFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final nav = ref.watch(navProvider);
+    final prefs = ref.watch(prefsProvider).value;
+    final actions = ref.read(appActionsProvider);
+    final navCtl = ref.read(navProvider.notifier);
+    final page = nav.page;
+    if (page != null && _lastPage != page.kind) {
+      _lastPage = page.kind;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (view.hasClients) view.jumpTo(0);
+      });
+    }
+    if (page == null) _lastPage = null;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final tasksTab = nav.tab == Tab.tasks;
+    Widget screen() {
+      switch (nav.tab) {
+        case Tab.home:
+          return HomeScreen(navSeq: nav.tabNavSeq);
+        case Tab.cal:
+          return CalendarScreen(navSeq: nav.tabNavSeq);
+        case Tab.tasks:
+          return TasksScreen(navSeq: nav.tabNavSeq);
+        case Tab.track:
+          return TrackScreen(navSeq: nav.tabNavSeq);
+      }
+    }
+
+    final main = Stack(
+      children: <Widget>[
+        Positioned.fill(
+          child: SingleChildScrollView(
+            controller: view,
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 150 + bottom * 0),
+            child: screen(),
+          ),
+        ),
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: 92 + bottom,
+          child: QuickAddBar(
+            controller: quick,
+            focusNode: quickFocus,
+            visible: tasksTab,
+            onAdd: (raw) {
+              if (raw.trim().isEmpty) return;
+              actions.quickAdd(raw);
+            },
+          ),
+        ),
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: 14 + bottom,
+          child: Dock(
+            tab: nav.tab,
+            onTab: (t) {
+              navCtl.go(t);
+              if (view.hasClients) view.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+            },
+            onFab: () => navCtl.setCommand(true),
+            onHaptic: () => actions.buzz(Haptics.tapTab),
+          ),
+        ),
+        ToastHost(raised: tasksTab, bottom: 96 + bottom),
+      ],
+    );
+
+    return Stack(
+      children: <Widget>[
+        Positioned.fill(
+          child: Container(
+            color: t.bg,
+            child: SafeArea(bottom: false, child: main),
+          ),
+        ),
+        if (page != null)
+          Positioned.fill(
+            child: PageLayer(
+              key: ValueKey<int>(page.countKey),
+              child: SafeArea(
+                child: page.kind == PageKind.settings ? const SettingsPage() : LogPage(logId: page.logId ?? ''),
+              ),
+            ),
+          ),
+        if (nav.commandOpen) Positioned.fill(child: CommandBar(key: const ValueKey<String>('cmd'))),
+        if (nav.sheet != null && page == null) Positioned.fill(child: SheetHost(route: nav.sheet)),
+        if (nav.sheet != null && page != null) Positioned.fill(child: SheetHost(route: nav.sheet)),
+        if (prefs != null && !prefs.seen)
+          Positioned.fill(
+            child: WelcomeScreen(
+              themeId: prefs.theme,
+              onPick: actions.setTheme,
+              onStart: () {
+                actions.markSeen();
+                navCtl.go(Tab.home, force: true);
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Back button: closes the command bar, then the sheet, then the page, then
+  /// returns to Home from another tab, then exits.
+  bool handleBack() {
+    final nav = ref.read(navProvider);
+    if (nav.commandOpen) {
+      ref.read(navProvider.notifier).setCommand(false);
+      return true;
+    }
+    if (nav.sheet != null) {
+      ref.read(navProvider.notifier).closeSheet();
+      return true;
+    }
+    if (nav.page != null) {
+      ref.read(navProvider.notifier).closePage();
+      return true;
+    }
+    if (nav.tab != Tab.home) {
+      ref.read(navProvider.notifier).go(Tab.home);
+      return true;
+    }
+    return false;
+  }
+}

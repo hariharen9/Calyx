@@ -1,0 +1,39 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../screens/screen_exports.dart';
+import 'backdate_sheet.dart';
+import 'composer_sheet.dart';
+import 'confirm_sheet.dart';
+import 'countdown_sheet.dart';
+import 'item_sheet.dart';
+import 'log_menu_sheet.dart';
+import 'notification_health_sheet.dart';
+import 'sign_in_sheet.dart';
+
+/// Maps a [SheetRoute] to its sheet widget. Kept separate from the host so
+/// the host only owns the entrance/exit animation.
+Widget? sheetFor(BuildContext context, WidgetRef ref, SheetRoute r) {
+  switch (r.kind) {
+    case SheetKind.composer:
+      return ComposerSheet(itemId: r.id, presetType: r.presetType, date: r.date, mode: r.payload as String?);
+    case SheetKind.item:
+      return ItemSheet(itemId: r.id ?? '');
+    case SheetKind.countdown:
+      return CountdownSheet(countdownId: r.id, create: r.payload == 'create');
+    case SheetKind.countdownCreate:
+      return const CountdownSheet(create: true);
+    case SheetKind.backdate:
+      return BackdateSheet(logId: r.id ?? '');
+    case SheetKind.logMenu:
+      return LogMenuSheet(logId: r.id ?? '', entryId: r.payload as String?);
+    case SheetKind.confirm:
+      return ConfirmSheet(kind: (r.payload as String?) ?? 'demo', id: r.id);
+    case SheetKind.health:
+      return const NotificationHealthSheet();
+    case SheetKind.signIn:
+      return const SignInSheet();
+    case SheetKind.logCreate:
+      return const ComposerSheet(mode: 'log');
+  }
+}

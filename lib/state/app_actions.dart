@@ -1,0 +1,439 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/constants.dart';
+import '../core/haptics.dart';
+import '../core/ids.dart';
+import '../core/nlp/parse_nl.dart';
+import '../core/recurrence/recurrence.dart';
+import '../core/time/date_utils.dart';
+import '../core/time/formatters.dart';
+import '../data/models/countdown.dart';
+import '../data/models/item.dart';
+import '../data/models/log_models.dart';
+import '../data/models/prefs.dart';
+import '../data/repos/demo_seeder.dart';
+import '../data/repos/repos.dart';
+import 'clock_providers.dart';
+import 'nav_state.dart';
+import 'providers.dart';
+import 'toast_controller.dart';
+
+/// Every user action from the mock's `ACT` table, routed through the
+/// repositories so optimistic writes, Undo toasts and navigation stay
+/// consistent across screens, sheets and the command bar.
+class AppActions {
+  AppActions(this.ref);
+
+  final Ref ref;
+
+  String get today => ymd(ref.read(clockProvider).now());
+  List<Item> get items => itemsOrEmpty(ref.read(itemsProvider));
+  List<LogDef> get defs => defsOrEmpty(ref.read(logDefsProvider));
+  List<LogEntry> get entries => entriesOrEmpty(ref.read(logEntriesProvider));
+  List<Countdown> get countdowns => countdownsOrEmpty(ref.read(countdownsProvider));
+
+  void buzz(Object? spec) => ref.read(hapticsProvider).buzz(spec);
+  void toast(String msg, {Future<void> Function()? undo}) =>
+      ref.read(toastProvider.notifier).show(msg, undo: undo);
+  NavController get nav => ref.read(navProvider.notifier);
+
+  ItemsRepo get itemsRepo => ref.read(itemsRepoProvider);
+  LogsRepo get logsRepo => ref.read(logsRepoProvider);
+  CountdownsRepo get cdRepo => ref.read(countdownsRepoProvider);
+
+  Item? item(String? id) {
+    if (id == null) return null;
+    for (final i in items) {
+      if (i.id == id) return i;
+    }
+    return null;
+  }
+
+  LogDef? def(String? id) {
+    if (id == null) return null;
+    for (final d in defs) {
+      if (d.id == id) return d;
+    }
+    return null;
+  }
+
+  Countdown? countdown(String? id) {
+    if (id == null) return null;
+    for (final c in countdowns) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  Future<void> guard(Future<void> Function() write) async {
+    try {
+      await write();
+    } catch (_) {
+      toast(Assumptions.dbError);
+    }
+  }
+
+  // -- items ---------------------------------------------------------------
+  Future<void> toggleTask(String id, {bool showToast = true}) => guard(() async {
+        final t = item(id);
+        if (t == null) return;
+        final done = !t.done;
+        buzz(done ? const <int>[10, 30, 10] : Haptics.tapTab);
+        await itemsRepo.setDone(id, done);
+        if (done && showToast) {
+          toast('Task completed', undo: () => guard(() => itemsRepo.setDone(id, false)));
+        }
+      });
+
+  Future<void> setItemDone(String id, bool done) => guard(() async {
+        buzz(Haptics.toggle);
+        await itemsRepo.setDone(id, done);
+        toast(
+          done ? 'Task completed' : 'Task reopened',
+          undo: () => guard(() => itemsRepo.setDone(id, !done)),
+        );
+      });
+
+  Future<void> toggleSub(String itemId, int index) => guard(() async {
+        final t = item(itemId);
+        if (t == null || index >= t.subs.length) return;
+        buzz(10);
+        final subs = List<Sub>.of(t.subs);
+        subs[index] = subs[index].copyWith(d: !subs[index].d);
+        await itemsRepo.setSubs(itemId, subs);
+      });
+
+  Future<void> addSub(String itemId, String text) => guard(() async {
+        final t = item(itemId);
+        final v = text.trim();
+        if (t == null || v.isEmpty) return;
+        buzz(Haptics.tapSmall);
+        await itemsRepo.setSubs(itemId, <Sub>[...t.subs, Sub(t: v)]);
+      });
+
+  Future<void> deleteItem(String id, {String? title}) async {
+    final it = item(id);
+    if (it == null) return;
+    nav.closeSheet();
+    await guard(() async {
+      buzz(Haptics.delete);
+      await itemsRepo.softDelete(id);
+      toast('Deleted “${title ?? it.title}”', undo: () => guard(() => itemsRepo.restore(id)));
+    });
+  }
+
+  /// Composer save: writes, closes the sheet, toasts with Undo.
+  Future<void> saveItem(Item it, {String message = 'Task added'}) => guard(() async {
+        await itemsRepo.upsert(it);
+        buzz(Haptics.save);
+        nav.closeSheet();
+        toast(message, undo: () => guard(() => itemsRepo.softDelete(it.id)));
+      });
+
+  /// Command-bar and quick-add inserts (no sheet to close).
+  Future<void> addItem(Item it, {String message = 'Task added'}) => guard(() async {
+        await itemsRepo.upsert(it);
+        toast(message, undo: () => guard(() => itemsRepo.softDelete(it.id)));
+      });
+
+  // -- logs ----------------------------------------------------------------
+  List<LogEntry> _entriesFor(String id) =>
+      entries.where((e) => e.logId == id).toList()..sort((a, b) => b.d.compareTo(a.d));
+
+  Future<void> logNow(String id) async {
+    final l = def(id);
+    if (l == null) return;
+    final last = _entriesFor(id).firstOrNull;
+    final e = LogEntry(
+      id: newId(),
+      logId: id,
+      d: today,
+      cost: last?.cost ?? 0,
+      note: last?.note ?? '',
+    );
+    buzz(Haptics.logNow);
+    await guard(() async {
+      await logsRepo.addEntry(e);
+      toast('${l.name} logged', undo: () => guard(() => logsRepo.deleteEntryForced(e.id)));
+    });
+  }
+
+  Future<void> backdate(String id, String date) async {
+    final l = def(id);
+    if (l == null) return;
+    final last = _entriesFor(id).firstOrNull;
+    final e = LogEntry(
+      id: newId(),
+      logId: id,
+      d: date,
+      cost: last?.cost ?? 0,
+      note: last?.note ?? '',
+    );
+    await guard(() async {
+      await logsRepo.addEntry(e);
+      buzz(Haptics.toggle);
+      nav.closeSheet();
+      toast('Entry added', undo: () => guard(() => logsRepo.deleteEntryForced(e.id)));
+    });
+  }
+
+  Future<void> deleteEntry(String logId, String entryId) async {
+    if (entries.where((e) => e.logId == logId).length < 2) {
+      toast(Assumptions.lastEntry);
+      return;
+    }
+    await guard(() async {
+      buzz(Haptics.toggle);
+      await logsRepo.deleteEntry(entryId);
+      toast('Entry deleted', undo: () => guard(() => logsRepo.restoreEntry(entryId)));
+    });
+  }
+
+  Future<void> updateEntry(LogEntry e) => guard(() async {
+        await logsRepo.updateEntry(e);
+        toast('Entry updated');
+      });
+
+  Future<void> changeTarget(String id, int delta) => guard(() async {
+        final l = def(id);
+        if (l == null) return;
+        buzz(Haptics.tapSmall);
+        await logsRepo.upsertDef(l.copyWith(target: math.max(1, l.target + delta)));
+      });
+
+  Future<void> renameLog(String id, String name) => guard(() async {
+        final l = def(id);
+        final v = name.trim();
+        if (l == null || v.isEmpty) return;
+        await logsRepo.renameDef(id, v);
+        toast('Log renamed');
+      });
+
+  Future<void> resetLog(String id) => guard(() async {
+        final old = entries.where((e) => e.logId == id).map((e) => e.id).toList();
+        await logsRepo.resetLog(id);
+        toast('Log history cleared', undo: () async {
+          for (final e in old) {
+            await guard(() => logsRepo.restoreEntry(e));
+          }
+        });
+      });
+
+  Future<void> deleteLog(String id) async {
+    final l = def(id);
+    if (l == null) return;
+    final removed = entries.where((e) => e.logId == id).map((e) => e.id).toList();
+    nav.closeSheet();
+    nav.closePage();
+    await guard(() async {
+      await logsRepo.deleteDef(id);
+      toast('Deleted ${l.name}', undo: () async {
+        await guard(() => logsRepo.restoreDef(id));
+        for (final e in removed) {
+          await guard(() => logsRepo.restoreEntry(e));
+        }
+      });
+    });
+  }
+
+  Future<void> saveLog({
+    required String title,
+    required String icon,
+    required int target,
+    required String last,
+    String? editId,
+  }) async {
+    if (editId != null) {
+      final l = def(editId);
+      if (l == null) return;
+      await guard(() async {
+        await logsRepo.upsertDef(l.copyWith(name: title, icon: icon, target: target < 1 ? 1 : target));
+        nav.closeSheet();
+        toast('Changes saved');
+      });
+      return;
+    }
+    final id = newId();
+    await guard(() async {
+      final k = defs.length % 5 + 1;
+      await logsRepo.upsertDef(LogDef(id: id, name: title, icon: icon, target: target < 1 ? 1 : target, k: k));
+      await logsRepo.addEntry(LogEntry(id: newId(), logId: id, d: last.isEmpty ? today : last));
+      buzz(Haptics.save);
+      nav.setTrackTab(TrackTab.since);
+      nav.closeSheet();
+      toast('Now tracking $title', undo: () => guard(() => logsRepo.deleteDef(id)));
+    });
+  }
+
+  // -- countdowns ----------------------------------------------------------
+  Future<void> saveCountdown(Countdown c, {bool isNew = false}) => guard(() async {
+        await cdRepo.upsert(c);
+        nav.closeSheet();
+        if (isNew) {
+          buzz(Haptics.save);
+          nav.setTrackTab(TrackTab.until);
+          toast('Countdown started', undo: () => guard(() => cdRepo.softDelete(c.id)));
+        } else {
+          toast('Changes saved');
+        }
+      });
+
+  Future<void> deleteCountdown(String id) async {
+    final c = countdown(id);
+    if (c == null) return;
+    nav.closeSheet();
+    await guard(() async {
+      buzz(Haptics.delete);
+      await cdRepo.softDelete(id);
+      toast('Deleted ${c.title}', undo: () => guard(() => cdRepo.restore(id)));
+    });
+  }
+
+  // -- navigation ----------------------------------------------------------
+  void openItem(String id, {String? date}) {
+    buzz(Haptics.tapTab);
+    nav.openSheet(SheetRoute(kind: SheetKind.item, id: id, date: date ?? today));
+  }
+
+  void openLog(String id) {
+    buzz(Haptics.tapTab);
+    nav.openPage(PageKind.log, logId: id);
+  }
+
+  void openSettings() {
+    buzz(Haptics.tapTab);
+    nav.openPage(PageKind.settings);
+  }
+
+  void compose({ItemType? type, String? date}) {
+    nav.openSheet(SheetRoute(kind: SheetKind.composer, presetType: type, date: date));
+  }
+
+  void editItem(Item it) => nav.openSheet(SheetRoute(kind: SheetKind.composer, id: it.id));
+
+  void openCountdown(String id) => nav.openSheet(SheetRoute(kind: SheetKind.countdown, id: id));
+
+  void newCountdown() => nav.openSheet(const SheetRoute(kind: SheetKind.countdown, payload: 'create'));
+
+  void openLogMenu(String id) => nav.openSheet(SheetRoute(kind: SheetKind.logMenu, id: id));
+
+  void backdateSheet(String id) => nav.openSheet(SheetRoute(kind: SheetKind.backdate, id: id));
+
+  void menuForEntry(String logId, String entryId) =>
+      nav.openSheet(SheetRoute(kind: SheetKind.logMenu, id: logId, payload: entryId));
+
+  void goTab(Tab tab, {TrackTab? sub}) {
+    buzz(Haptics.tapTab);
+    if (sub != null) nav.setTrackTab(sub);
+    nav.go(tab);
+  }
+
+  String? nextDate(Item it) => nextOcc(it, today: today);
+
+  String itemSub(Item it) {
+    final d = nextDate(it);
+    final hour = ref.read(prefsProvider).value?.hour ?? '24h';
+    final parts = <String>[
+      kTypeLabels[it.type] ?? '',
+      if (d != null) dayLabel(d, today: today) else 'Anytime',
+      if (it.start != null) fmtT(it.start, hour: hour),
+    ];
+    return parts.join(' · ');
+  }
+
+  // -- preferences -----------------------------------------------------------
+  Future<void> setPrefer(Prefs Function(Prefs) f) async {
+    try {
+      await ref.read(prefsRepoProvider).update(f);
+    } catch (_) {
+      toast(Assumptions.dbError);
+    }
+  }
+
+  Future<void> setTheme(String id) => setPrefer((p) => p.copyWith(theme: id));
+
+  /// Re-plans notifications after the reminder style or snooze changed.
+  /// Phase 4 replaces the body with `NotificationScheduler.rebuild()`.
+  void rebuildNotifications() {}
+
+  void markSeen() => setPrefer((p) => p.copyWith(seen: true));
+
+  // -- Settings > Your data (Phase 3 wires files and the real DB) ------------
+  void exportBackup() => toast('Backup exported');
+  void importBackup() => toast('Pick a backup file to import');
+  void exportIcs() => toast('Calendar exported as .ics');
+  void importIcs() => toast('Pick an .ics file to import');
+
+  void newLog() => nav.openSheet(const SheetRoute(kind: SheetKind.composer, presetType: null, payload: 'log'));
+
+  /// Loads the demo schedule, replacing everything (with Undo).
+  Future<void> loadDemo(String today) async {
+    final itemsSnapshot = items;
+    final defsSnapshot = defs;
+    final entriesSnapshot = entries;
+    final cdsSnapshot = countdowns;
+    final seed = const DemoSeeder().build(today);
+    await guard(() async {
+      await itemsRepo.replaceAll(seed.items);
+      await logsRepo.replaceAll(seed.logs, seed.entries);
+      await cdRepo.replaceAll(seed.countdowns);
+      nav.closeSheet();
+      toast('Demo schedule loaded', undo: () async {
+        await guard(() async {
+          await itemsRepo.replaceAll(itemsSnapshot);
+          await logsRepo.replaceAll(defsSnapshot, entriesSnapshot);
+          await cdRepo.replaceAll(cdsSnapshot);
+        });
+      });
+    });
+  }
+
+  void recheckHealth() => toast(Assumptions.allGood);
+
+  /// `quickAdd()` — the Tasks quick-add bar parses the text as a task.
+  Future<void> quickAdd(String raw) async {
+    final p = parseQuickTask(raw, ref.read(clockProvider).now());
+    if (p.title.isEmpty) return;
+    final today = this.today;
+    final it = Item(id: newId(), type: ItemType.task, title: p.title, date: p.date, pri: p.pri ?? 'med');
+    await guard(() => itemsRepo.upsert(it));
+    buzz(Haptics.toggle);
+    if (p.date != null && p.date!.compareTo(today) <= 0) {
+      nav.setTaskTab(TaskTab.today);
+    } else if (p.date != null) {
+      nav.setTaskTab(TaskTab.upcoming);
+    } else {
+      nav.setTaskTab(TaskTab.anytime);
+    }
+    final where = p.date == null ? 'Anytime' : (p.date!.compareTo(today) <= 0 ? 'Today' : 'Upcoming');
+    toast('Added to $where', undo: () => guard(() => itemsRepo.softDelete(it.id)));
+  }
+
+  void openHealth() => nav.openSheet(const SheetRoute(kind: SheetKind.health));
+  void openSignIn() => nav.openSheet(const SheetRoute(kind: SheetKind.signIn));
+
+  /// Clears everything with an Undo that restores the in-memory snapshot.
+  Future<void> clearAll() async {
+    final itemsSnapshot = items;
+    final defsSnapshot = defs;
+    final entriesSnapshot = entries;
+    final cdsSnapshot = countdowns;
+    await guard(() async {
+      await itemsRepo.replaceAll(const <Item>[]);
+      await logsRepo.replaceAll(const <LogDef>[], const <LogEntry>[]);
+      await cdRepo.replaceAll(const <Countdown>[]);
+      nav.closeSheet();
+      toast('Everything cleared', undo: () async {
+        await guard(() async {
+          await itemsRepo.replaceAll(itemsSnapshot);
+          await logsRepo.replaceAll(defsSnapshot, entriesSnapshot);
+          await cdRepo.replaceAll(cdsSnapshot);
+        });
+      });
+    });
+  }
+}
+
+final appActionsProvider = Provider<AppActions>(AppActions.new);
