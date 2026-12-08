@@ -7,6 +7,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase is optional (PLAN.md 5): the google-services plugin is applied only
+// when android/app/google-services.json exists, so FOSS builds that ship
+// without Firebase configuration keep working.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Release signing comes from android/key.properties (gitignored). Without it
 // the release build falls back to the debug keystore so it still installs.
 val keystoreProperties = Properties()

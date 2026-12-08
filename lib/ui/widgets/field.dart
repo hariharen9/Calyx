@@ -120,7 +120,26 @@ class _InpState extends State<Inp> with SingleTickerProviderStateMixin {
         ),
         alignment: Alignment.centerLeft,
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: multiline ? 14 : 0),
-        child: EditableText(
+        child: Stack(
+          alignment: multiline ? Alignment.topLeft : Alignment.centerLeft,
+          children: <Widget>[
+            // The hint sits under the editable text and hides as soon as there
+            // is content, like a CSS ::placeholder.
+            if (widget.placeholder != null)
+              IgnorePointer(
+                child: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _controller,
+                  builder: (context, value, _) => value.text.isEmpty
+                      ? Text(
+                          widget.placeholder!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.tx.inp.copyWith(color: t.muted, fontWeight: FontWeight.w500),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            EditableText(
           controller: _controller,
           focusNode: _node,
           style: context.tx.inp.copyWith(color: t.text, height: multiline ? 1.4 : null),
@@ -139,6 +158,8 @@ class _InpState extends State<Inp> with SingleTickerProviderStateMixin {
           onChanged: widget.onChanged,
           onSubmitted: widget.onSubmitted,
           selectionColor: t.accentSoft,
+            ),
+          ],
         ),
       ),
     );

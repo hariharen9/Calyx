@@ -45,8 +45,13 @@ class AppearanceSection extends ConsumerWidget {
               sub: 'Vibration feedback on taps and check-offs',
               child: RowSeg(
                 options: segHaptics,
-                value: (prefs?.haptics ?? true) ? 'full' : 'off',
-                onChanged: (v) => actions.setPrefer((p) => p.copyWith(haptics: v != 'off')),
+                value: (prefs?.haptics ?? HapticsMode.full).id,
+                onChanged: (v) {
+                  final mode = HapticsMode.parse(v);
+                  actions.setPrefer((p) => p.copyWith(haptics: mode));
+                  // Buzz immediately at the new strength, so the choice is felt.
+                  Haptics(mode: mode).buzz(Haptics.toggle);
+                },
               ),
             ),
             SrowCol(

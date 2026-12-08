@@ -337,6 +337,9 @@ class FakeCountdownsRepo implements CountdownsRepo {
 /// Non-persistent preferences used by tests and previews. The app uses
 /// [SharedPrefsRepo] from `prefs_repo.dart`.
 class InMemoryPrefsRepo implements PrefsRepo {
+  @override
+  String get deviceId => 'test-device';
+
   InMemoryPrefsRepo([Prefs initial = const Prefs()]) : _current = initial;
 
   Prefs _current;

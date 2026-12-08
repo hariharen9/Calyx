@@ -1,10 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../state/account_providers.dart';
 import '../screens/screen_exports.dart';
 
-/// Sign-in sheet (PLAN.md 3.K.2). Firebase is optional and off in FOSS
-/// builds, so this sheet explains the state without pretending to connect.
+/// Sign-in sheet (PLAN.md 3.K.2): Google, a divider, email + password with a
+/// Sign in / Create account switch, and forgot password.
 class SignInSheet extends ConsumerStatefulWidget {
   const SignInSheet({super.key});
 
@@ -16,6 +17,7 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
   final TextEditingController email = TextEditingController();
   final TextEditingController password = TextEditingController();
   bool create = false;
+  bool busy = false;
   int shake = 0;
 
   @override
@@ -25,10 +27,43 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
     super.dispose();
   }
 
+  Future<void> _email() async {
+    final e = email.text.trim();
+    final p = password.text;
+    final actions = ref.read(appActionsProvider);
+    if (!e.contains('@') || p.length < 6) {
+      setState(() => shake++);
+      actions.toast('Enter a valid email and a password with at least 6 characters');
+      return;
+    }
+    setState(() => busy = true);
+    final ctl = ref.read(accountProvider.notifier);
+    final err = create ? await ctl.createEmail(e, p) : await ctl.signInEmail(e, p);
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (err != null) {
+      actions.toast(err);
+      return;
+    }
+    actions.finishSignIn();
+  }
+
+  Future<void> _google() async {
+    final actions = ref.read(appActionsProvider);
+    setState(() => busy = true);
+    final err = await ref.read(accountProvider.notifier).signInGoogle();
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (err != null) {
+      actions.toast(err);
+      return;
+    }
+    actions.finishSignIn();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final sync = ref.watch(syncStateProvider);
     final actions = ref.read(appActionsProvider);
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 10),
@@ -49,14 +84,10 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
                   label: 'Continue with Google',
                   kind: BtnKind.secondary,
                   icon: 'globe',
-                  onTap: () => actions.toast("Cloud sync isn't set up in this build."),
+                  onTap: busy ? () {} : _google,
                 ),
                 const SizedBox(height: 16),
-                Container(
-                  height: 1,
-                  color: t.hair,
-                  margin: const EdgeInsets.only(bottom: 16),
-                ),
+                Container(height: 1, color: t.hair, margin: const EdgeInsets.only(bottom: 16)),
                 SegControl(
                   small: true,
                   options: const <SegOption>[
@@ -68,28 +99,40 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
                 ),
                 Fld(
                   label: 'Email',
-                  child: Inp(controller: email, placeholder: 'you@example.com', keyboardType: TextInputType.emailAddress, shakeKey: shake),
+                  child: Inp(
+                    controller: email,
+                    placeholder: 'you@example.com',
+                    keyboardType: TextInputType.emailAddress,
+                    shakeKey: shake,
+                  ),
                 ),
                 Fld(
                   label: 'Password',
                   child: Inp(controller: password, placeholder: 'At least 6 characters', obscure: true),
                 ),
                 const SizedBox(height: 4),
-                CalyxButton(
-                  label: create ? 'Create account' : 'Sign in',
-                  onTap: () {
-                    if (!sync.available) {
-                      setState(() => shake++);
-                      actions.toast("Cloud sync isn't set up in this build.");
-                    }
-                  },
-                ),
+                if (busy)
+                  const Center(child: Padding(padding: EdgeInsets.all(12), child: CalyxSpinner(size: 20)))
+                else
+                  CalyxButton(
+                    label: create ? 'Create account' : 'Sign in',
+                    onTap: _email,
+                  ),
                 const SizedBox(height: 12),
                 Center(
                   child: AddButton(
                     label: 'Forgot password',
                     background: const Color(0x00000000),
-                    onTap: () => actions.toast("Cloud sync isn't set up in this build."),
+                    onTap: () async {
+                      final e = email.text.trim();
+                      if (!e.contains('@')) {
+                        actions.toast('Enter your email first');
+                        return;
+                      }
+                      final err = await ref.read(accountProvider.notifier).resetPassword(e);
+                      if (!context.mounted) return;
+                      actions.toast(err ?? 'Password reset email sent');
+                    },
                   ),
                 ),
               ],

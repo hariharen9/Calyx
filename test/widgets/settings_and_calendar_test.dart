@@ -17,6 +17,9 @@ import 'package:calyx/ui/screens/calendar/calendar_screen.dart';
 import 'package:calyx/ui/screens/settings/settings_page.dart';
 
 class _Prefs implements PrefsRepo {
+  @override
+  String get deviceId => 'test-device';
+
   _Prefs(this.p);
   Prefs p;
   @override

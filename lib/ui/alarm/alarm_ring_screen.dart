@@ -99,13 +99,14 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> with SingleTi
                         label: 'Snooze $snooze min',
                         kind: BtnKind.secondary,
                         onTap: () async {
+                          final nav = Navigator.of(context);
                           await alarms.snooze(
                             widget.alarm.id,
                             snooze,
                             title: _title,
                             body: widget.alarm.notificationSettings.body,
                           );
-                          if (mounted) Navigator.of(context).pop();
+                          if (mounted) nav.pop();
                         },
                       ),
                     ),
@@ -114,8 +115,9 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> with SingleTi
                       child: CalyxButton(
                         label: 'Dismiss',
                         onTap: () async {
+                          final nav = Navigator.of(context);
                           await alarms.stop(widget.alarm.id);
-                          if (mounted) Navigator.of(context).pop();
+                          if (mounted) nav.pop();
                         },
                       ),
                     ),

@@ -53,7 +53,7 @@ final tokensProvider = Provider<CalyxTokens>((ref) {
 
 final hapticsProvider = Provider<Haptics>((ref) {
   final prefs = ref.watch(prefsProvider).value;
-  return Haptics(enabled: prefs?.haptics ?? true);
+  return Haptics(mode: prefs?.haptics ?? HapticsMode.full);
 });
 
 final reduceMotionProvider = Provider<bool>((ref) {

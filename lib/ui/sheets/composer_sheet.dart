@@ -63,6 +63,8 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
     final prefs = ref.read(prefsProvider).value;
     var date = widget.date;
     if (widget.itemId == null && date == null && nav.tab == Tab.cal) date = nav.selected ?? today;
+    // Log mode is decided first: the log form has no date, time or type.
+    logMode = widget.mode == 'log' && widget.itemId == null;
     c = ComposerState(today: today, date: date ?? today);
     isEdit = widget.itemId != null;
     final it = ref.read(itemByIdProvider(widget.itemId ?? ''));
@@ -81,13 +83,13 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
     } else if (widget.presetType != null) {
       c.type = widget.presetType!;
     }
-    if (widget.mode == 'log') logMode = true;
     titleCtl.text = c.title;
     locCtl.text = c.loc;
     notesCtl.text = c.notes;
     targetCtl.text = '${c.target}';
     if (prefs != null && c.k == 1 && !isEdit) c.k = 1;
-    if (!isEdit) _fillTimes();
+    // Only the event/reminder forms need default times.
+    if (!isEdit && !logMode) _fillTimes();
     Future<void>.delayed(const Duration(milliseconds: 380), () {
       if (mounted) FocusScope.of(context).requestFocus(FocusNode());
     });
@@ -312,9 +314,11 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
                     onSubmitted: (_) => _save(),
                   ),
                 ),
-                if (type == ItemType.event || type == ItemType.reminder || type == ItemType.birthday)
+                if (!logMode && (type == ItemType.event || type == ItemType.reminder || type == ItemType.birthday))
                   DateField(label: 'Date', value: c.date, onChanged: (v) => setState(() => c.date = v)),
-                if (type == ItemType.event)
+                // Log mode has no date, time, repeat, location or colour: only
+                // name, icon, target interval and the last-done date.
+                if (!logMode && type == ItemType.event)
                   Row(
                     children: <Widget>[
                       Expanded(
@@ -337,8 +341,8 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
                       ),
                     ],
                   ),
-                if (type == ItemType.reminder) TimeField(label: 'Time', value: c.start, onChanged: (v) => setState(() => c.start = v)),
-                if (type == ItemType.task) ...<Widget>[
+                if (!logMode && type == ItemType.reminder) TimeField(label: 'Time', value: c.start, onChanged: (v) => setState(() => c.start = v)),
+                if (!logMode && type == ItemType.task) ...<Widget>[
                   DateField(label: 'Due date', value: c.date, onChanged: (v) => setState(() => c.date = v)),
                   Padding(
                     padding: const EdgeInsets.only(top: 0, bottom: 14),
@@ -380,7 +384,7 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
                     ),
                   ),
                 ],
-                if (type == ItemType.event || type == ItemType.reminder)
+                if (!logMode && (type == ItemType.event || type == ItemType.reminder))
                   field(
                     'Repeat',
                     SelectInp(
@@ -396,9 +400,9 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
                       onChanged: (v) => setState(() => c.repeat = v),
                     ),
                   ),
-                if (type == ItemType.event)
+                if (!logMode && type == ItemType.event)
                   field('Location', Inp(controller: locCtl, placeholder: 'Optional', onChanged: (v) => c.loc = v)),
-                if (type == ItemType.event || type == ItemType.reminder)
+                if (!logMode && (type == ItemType.event || type == ItemType.reminder))
                   field(
                     'Colour',
                     Row(
@@ -422,16 +426,15 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
                                         ]
                                       : null,
                                 ),
-                                transform: Matrix4.identity() // scale handled by AnimatedContainer
                               ),
                             ),
                           ),
                       ],
                     ),
                   ),
-                if (type == ItemType.event || type == ItemType.task)
+                if (!logMode && (type == ItemType.event || type == ItemType.task))
                   field('Notes', Inp(controller: notesCtl, placeholder: 'Optional', onChanged: (v) => c.notes = v)),
-                if (prefs != null && type == ItemType.reminder)
+                if (!logMode && prefs != null && type == ItemType.reminder)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Row(

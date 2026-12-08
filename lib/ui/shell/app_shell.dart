@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'shell_exports.dart';
+import 'package:calyx/state/account_providers.dart';
 import 'package:calyx/state/scheduler_providers.dart';
 
 /// Tabs, overlays, dock host and the Android back stack (PLAN.md 3.A).
@@ -37,6 +38,8 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
       }
     });
     ref.read(schedulerProvider.notifier).rebuildNow();
+    // Sync on resume, debounced 30 s (PLAN.md 6.8.5).
+    ref.read(accountProvider.notifier).requestResumeSync();
   }
 
   @override

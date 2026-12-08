@@ -1,24 +1,44 @@
 import 'dart:convert';
 
+/// Haptic strength: the mock's three-way Off / Subtle / Full setting.
+enum HapticsMode {
+  off,
+  subtle,
+  full;
+
+  static HapticsMode parse(Object? raw) {
+    if (raw is bool) return raw ? HapticsMode.full : HapticsMode.off;
+    return switch (raw) {
+      'off' => HapticsMode.off,
+      'subtle' => HapticsMode.subtle,
+      _ => HapticsMode.full,
+    };
+  }
+
+  /// What gets stored in `calyx.prefs`.
+  String get id => name;
+}
+
 /// UI preferences. Stored as one JSON string under the key `calyx.prefs`.
 class Prefs {
   const Prefs({
     this.theme = 'calm',
     this.hour = '24h',
     this.week = 1,
-    this.haptics = true,
+    this.haptics = HapticsMode.full,
     this.reduce = false,
     this.density = 'comfortable',
     this.alarm = 'standard',
     this.snooze = 10,
     this.seen = false,
     this.syncEnabled = false,
+    this.lastZone,
   });
 
   final String theme;
   final String hour;
   final int week;
-  final bool haptics;
+  final HapticsMode haptics;
   final bool reduce;
   final String density;
   final String alarm;
@@ -26,17 +46,24 @@ class Prefs {
   final bool seen;
   final bool syncEnabled;
 
+  /// Last time zone notifications were scheduled in, to detect a change.
+  final String? lastZone;
+
+  /// Convenience used by the scheduler and legacy call sites.
+  bool get hapticsEnabled => haptics != HapticsMode.off;
+
   Prefs copyWith({
     String? theme,
     String? hour,
     int? week,
-    bool? haptics,
+    HapticsMode? haptics,
     bool? reduce,
     String? density,
     String? alarm,
     int? snooze,
     bool? seen,
     bool? syncEnabled,
+    String? lastZone,
   }) =>
       Prefs(
         theme: theme ?? this.theme,
@@ -49,19 +76,21 @@ class Prefs {
         snooze: snooze ?? this.snooze,
         seen: seen ?? this.seen,
         syncEnabled: syncEnabled ?? this.syncEnabled,
+        lastZone: lastZone ?? this.lastZone,
       );
 
   Map<String, Object?> toJson({bool includeLocal = true}) => <String, Object?>{
         'theme': theme,
         'hour': hour,
         'week': week,
-        'haptics': haptics,
+        'haptics': haptics.id,
         'reduce': reduce,
         'density': density,
         'alarm': alarm,
         'snooze': snooze,
         if (includeLocal) 'seen': seen,
         if (includeLocal) 'syncEnabled': syncEnabled,
+        if (lastZone != null) 'lastZone': lastZone,
       };
 
   String encode() => jsonEncode(toJson());
@@ -82,17 +111,19 @@ class Prefs {
     final hour = pick<String>('hour', '24h', isStr);
     final density = pick<String>('density', 'comfortable', isStr);
     final alarm = pick<String>('alarm', 'standard', isStr);
+    final zone = j['lastZone'];
     return Prefs(
       theme: const {'calm', 'editorial', 'friendly', 'focus'}.contains(theme) ? theme : 'calm',
       hour: hour == '12h' ? '12h' : '24h',
       week: const {0, 1, 6}.contains(week) ? week : 1,
-      haptics: pick<bool>('haptics', true, isBool),
+      haptics: HapticsMode.parse(j['haptics']),
       reduce: pick<bool>('reduce', false, isBool),
       density: density == 'compact' ? 'compact' : 'comfortable',
       alarm: alarm == 'loud' ? 'loud' : 'standard',
       snooze: snooze,
       seen: pick<bool>('seen', false, isBool),
       syncEnabled: pick<bool>('syncEnabled', false, isBool),
+      lastZone: zone is String ? zone : null,
     );
   }
 

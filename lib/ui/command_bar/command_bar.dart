@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/nlp/parse_nl.dart';
 import '../../core/nlp/try_math.dart';
+import '../../state/app_actions.dart';
 import '../screens/screen_exports.dart';
 import 'command_actions.dart';
 
@@ -38,7 +39,8 @@ const List<String> kExamples = <String>[
 ];
 
 /// `.layer.cmdl` — command bar with the input, the math card, previews,
-/// matches and example chips.
+/// matches and example chips. The panel is clamped to the space between the
+/// status bar and the keyboard, so it never runs off the screen.
 class CommandBar extends ConsumerStatefulWidget {
   const CommandBar({super.key});
 
@@ -228,20 +230,27 @@ class _CommandBarState extends ConsumerState<CommandBar> {
     final t = context.t;
     final q = ctl.text;
     final now = ref.watch(clockProvider).now();
-    final math = q.trim().isEmpty ? null : tryMath(q.trim(), now, hour: ref.watch(prefsProvider).value?.hour ?? '24h');
+    final hour = ref.watch(prefsProvider).value?.hour ?? '24h';
+    final math = q.trim().isEmpty ? null : tryMath(q.trim(), now, hour: hour);
     final acts = _actions(q, math);
     sel = sel.clamp(0, acts.isEmpty ? 0 : acts.length - 1);
     final reduce = ref.watch(reduceMotionProvider) || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final screen = MediaQuery.sizeOf(context).height;
+    final top = MediaQuery.paddingOf(context).top + 10;
+    // Leave room for the keyboard and never exceed the screen.
+    final maxHeight = (screen - top - keyboard - 16).clamp(220.0, screen).toDouble();
+
     return Stack(
       children: <Widget>[
         Positioned.fill(child: GestureDetector(onTap: _close, child: ColoredBox(color: t.backdrop))),
         Positioned(
           left: 12,
           right: 12,
-          top: 10,
+          top: top,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - keyboard - 30),
+            constraints: BoxConstraints(maxHeight: maxHeight),
             child: TweenAnimationBuilder<double>(
               tween: Tween<double>(end: 1),
               duration: reduce ? Duration.zero : const Duration(milliseconds: 500),
@@ -250,101 +259,109 @@ class _CommandBarState extends ConsumerState<CommandBar> {
                 offset: Offset(0, -18 * (1 - v)),
                 child: Transform.scale(scale: .96 + .04 * v, child: Opacity(opacity: v.clamp(0, 1), child: child)),
               ),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: t.surface,
-                  borderRadius: BorderRadius.circular(t.rLg),
-                  border: t.bw > 0 ? Border.all(color: t.line, width: t.bw) : null,
-                  boxShadow: const <BoxShadow>[
-                    BoxShadow(color: Color.fromRGBO(0, 0, 0, .45), offset: Offset(0, 24), blurRadius: 60, spreadRadius: -16),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Container(
-                      height: 60,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.hair))),
-                      child: Row(
-                        children: <Widget>[
-                          CalyxIcon('spark', size: 22, color: t.accent),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: SizedBox(
-                              height: 40,
-                              child: EditableText(
-                                controller: ctl,
-                                focusNode: focus,
-                                style: context.tx.cmdInput.copyWith(color: t.text),
-                                cursorColor: t.accent,
-                                cursorWidth: 2,
-                                backgroundCursorColor: t.muted,
-                                selectionColor: t.accentSoft,
-                                keyboardType: TextInputType.text,
-                                textInputAction: TextInputAction.go,
-                                textCapitalization: TextCapitalization.sentences,
-                                onChanged: (_) => setState(() => sel = 0),
-                                onSubmitted: (_) {
-                                  if (acts.isNotEmpty) acts[sel].run?.call();
-                                },
-                              ),
-                            ),
+              // Disabling selection in the panel also stops Android's floating
+              // copy/paste toolbar from appearing over it.
+              child: SelectionContainer.disabled(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: t.surface,
+                    borderRadius: BorderRadius.circular(t.rLg),
+                    border: t.bw > 0 ? Border.all(color: t.line, width: t.bw) : null,
+                    boxShadow: const <BoxShadow>[
+                      BoxShadow(color: Color.fromRGBO(0, 0, 0, .45), offset: Offset(0, 24), blurRadius: 60, spreadRadius: -16),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      _inputRow(t, acts),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(8),
+                          child: CmdResults(
+                            math: math,
+                            acts: acts,
+                            sel: sel,
+                            onPick: (i) => setState(() => sel = i),
+                            onRun: (a) => a.run?.call(),
+                            query: q,
+                            onExample: (ex) {
+                              ctl.text = ex;
+                              setState(() => sel = 0);
+                              focus.requestFocus();
+                            },
                           ),
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: _close,
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(color: t.surface2, shape: BoxShape.circle),
-                              child: Center(child: CalyxIcon('x', size: 16, color: t.muted)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(8),
-                        child: CmdResults(
-                          math: math,
-                          acts: acts,
-                          sel: sel,
-                          onPick: (i) => setState(() => sel = i),
-                          onRun: (a) => a.run?.call(),
-                          query: q,
-                          onExample: (ex) {
-                            ctl.text = ex;
-                            setState(() => sel = 0);
-                            focus.requestFocus();
-                          },
                         ),
                       ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(border: Border(top: BorderSide(color: t.hair))),
-                      child: Row(
-                        children: <Widget>[
-                          const CmdKey('↵'),
-                          Text('select', style: context.tx.cfoot),
-                          const SizedBox(width: 14),
-                          const CmdKey('↑↓'),
-                          Text('move', style: context.tx.cfoot),
-                          const SizedBox(width: 14),
-                          const CmdKey('esc'),
-                          Text('close', style: context.tx.cfoot),
-                        ],
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(border: Border(top: BorderSide(color: t.hair))),
+                        child: Row(
+                          children: <Widget>[
+                            const CmdKey('↵'),
+                            Text('select', style: context.tx.cfoot),
+                            const SizedBox(width: 14),
+                            const CmdKey('↑↓'),
+                            Text('move', style: context.tx.cfoot),
+                            const SizedBox(width: 14),
+                            const CmdKey('esc'),
+                            Text('close', style: context.tx.cfoot),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _inputRow(CalyxTokens t, List<CmdAction> acts) {
+    return Container(
+      height: 60,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.hair))),
+      child: Row(
+        children: <Widget>[
+          CalyxIcon('spark', size: 22, color: t.accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: SizedBox(
+              height: 40,
+              child: EditableText(
+                controller: ctl,
+                focusNode: focus,
+                style: context.tx.cmdInput.copyWith(color: t.text),
+                cursorColor: t.accent,
+                cursorWidth: 2,
+                backgroundCursorColor: t.muted,
+                selectionColor: t.accentSoft,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.go,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => setState(() => sel = 0),
+                onSubmitted: (_) {
+                  if (acts.isNotEmpty) acts[sel].run?.call();
+                },
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: _close,
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(color: t.surface2, shape: BoxShape.circle),
+              child: Center(child: CalyxIcon('x', size: 16, color: t.muted)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -19,6 +19,7 @@ import '../data/repos/demo_seeder.dart';
 import '../data/repos/repos.dart';
 import 'clock_providers.dart';
 import 'nav_state.dart';
+import 'account_providers.dart';
 import 'providers.dart';
 import 'scheduler_providers.dart';
 import 'toast_controller.dart';
@@ -74,8 +75,14 @@ class AppActions {
   Future<void> guard(Future<void> Function() write) async {
     try {
       await write();
-      // Every successful write can move an alert (PLAN.md 6.2).
+      // Every successful write can move an alert (PLAN.md 6.2) and is queued
+      // for sync when it is on (debounced, no-op otherwise).
       rebuildNotifications();
+      try {
+        ref.read(accountProvider.notifier).requestPush();
+      } on Object {
+        // Sync is optional; a failure here must never break a local write.
+      }
     } catch (_) {
       toast(Assumptions.dbError);
     }
@@ -507,6 +514,13 @@ class AppActions {
 
   void openHealth() => nav.openSheet(const SheetRoute(kind: SheetKind.health));
   void openSignIn() => nav.openSheet(const SheetRoute(kind: SheetKind.signIn));
+
+  /// After a successful sign-in: close the sheet and offer to turn sync on
+  /// (PLAN.md 6.8.2). Declining keeps the user signed in with sync off.
+  void finishSignIn() {
+    nav.closeSheet();
+    nav.openSheet(const SheetRoute(kind: SheetKind.confirm, payload: 'enableSync'));
+  }
 
   /// Clears everything with an Undo that restores the in-memory snapshot.
   Future<void> clearAll() async {

@@ -1,30 +1,70 @@
 import 'package:flutter/services.dart';
+import 'package:vibration/vibration.dart';
 
-/// Haptic mapping from PLAN.md 6.3. The mock calls `buzz(n)` with either a
-/// duration in ms or a pattern such as `[18, 40, 18]`.
+import '../data/models/prefs.dart';
+
+export '../data/models/prefs.dart' show HapticsMode;
+
+/// Maps the mock's `buzz(n)` / `buzz([18,40,18])` calls to real vibrations.
 ///
-/// On Android the built-in [HapticFeedback] covers the light impacts; the
-/// `vibration` package is added in Phase 4 for numeric and pattern buzzes.
-/// Until then, durations map to the closest platform feedback so taps still
-/// feel right.
+/// - full: the requested duration (minimum 4 ms) or the requested pattern.
+/// - subtle: half the duration (minimum 4 ms), or the lightest impact for a
+///   pattern, so taps are felt but not insistent.
+/// - off: nothing at all.
+///
+/// Falls back to [HapticFeedback] when the device has no vibrator or the
+/// `vibration` plugin is unavailable.
 class Haptics {
-  Haptics({required this.enabled});
+  Haptics({HapticsMode? mode, bool enabled = true})
+      : mode = mode ?? (enabled ? HapticsMode.full : HapticsMode.off);
 
-  final bool enabled;
+  /// Back-compat constructor for the older boolean call sites.
+  factory Haptics.legacy({required bool enabled}) =>
+      Haptics(mode: enabled ? HapticsMode.full : HapticsMode.off);
+
+  final HapticsMode mode;
+
+  bool get enabled => mode != HapticsMode.off;
 
   Future<void> buzz(Object? spec) async {
     if (!enabled || spec == null) return;
+    final subtle = mode == HapticsMode.subtle;
+
     if (spec is List<int>) {
+      // A pattern is [on, off, on, ...]; subtle halves each pulse.
+      final pattern = spec.map((v) => subtle ? (v / 2).round().clamp(4, 1000) : v).toList();
+      if (await _vibrate(pattern: pattern)) return;
       await HapticFeedback.mediumImpact();
       return;
     }
-    final n = spec is num ? spec.toInt() : 8;
-    if (n >= 20) {
+
+    final requested = spec is num ? spec.toInt() : 8;
+    final millis = subtle ? (requested / 2).round().clamp(4, 1000) : requested.clamp(4, 1000);
+    if (await _vibrate(duration: millis)) return;
+
+    // No vibrator: the closest platform feedback.
+    if (requested >= 20 && !subtle) {
       await HapticFeedback.heavyImpact();
-    } else if (n >= 12) {
+    } else if (requested >= 12 || subtle) {
       await HapticFeedback.mediumImpact();
     } else {
       await HapticFeedback.lightImpact();
+    }
+  }
+
+  /// Returns false when the platform cannot vibrate (no vibrator, plugin
+  /// missing, permission refused) so the caller can fall back.
+  Future<bool> _vibrate({int? duration, List<int>? pattern}) async {
+    try {
+      if (!await Vibration.hasVibrator()) return false;
+      if (pattern != null) {
+        await Vibration.vibrate(pattern: pattern);
+      } else {
+        await Vibration.vibrate(duration: duration ?? 8);
+      }
+      return true;
+    } on Object {
+      return false;
     }
   }
 

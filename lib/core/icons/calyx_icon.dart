@@ -114,7 +114,7 @@ List<SvgElement> parseSvgMarkup(String markup) {
         final y = _num(attrs['y']);
         final w = _num(attrs['width']);
         final h = _num(attrs['height']);
-        final rx = attrs['rx'] != null ? _num(attrs['rx']) : 0;
+        final rx = attrs['rx'] != null ? _num(attrs['rx']) : 0.0;
         path = Path()..addRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(rx)));
       case 'circle':
         final cx = _num(attrs['cx']);

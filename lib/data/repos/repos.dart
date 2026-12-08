@@ -51,4 +51,7 @@ abstract interface class PrefsRepo {
   Stream<Prefs> watch();
   Prefs get current;
   Future<void> update(Prefs Function(Prefs) f);
+
+  /// Stable per-install id, used to break sync merge ties.
+  String get deviceId;
 }
