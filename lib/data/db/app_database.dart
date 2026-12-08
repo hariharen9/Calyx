@@ -21,6 +21,10 @@ class AppDatabase extends _$AppDatabase {
   /// In-memory database for tests.
   AppDatabase.memory() : super(NativeDatabase.memory());
 
+  /// A database backed by [file]; used by the integration test to prove
+  /// persistence across a restart.
+  AppDatabase.onFile(File file) : super(NativeDatabase(file));
+
   @override
   int get schemaVersion => 1;
 

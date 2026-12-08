@@ -1,28 +1,44 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models/prefs.dart';
+import '../../data/repos/backup_service.dart';
 import '../screens/screen_exports.dart';
 
-/// Confirm sheet for destructive replacements: Demo data and backup import.
+/// Confirmation before a destructive replacement: Demo data, backup import and
+/// the "log deleted" flows all land here.
 class ConfirmSheet extends ConsumerWidget {
-  const ConfirmSheet({super.key, required this.kind, this.id});
+  const ConfirmSheet({super.key, required this.kind, this.id, this.payload});
 
-  /// 'demo' or 'import'.
+  /// `demo` or `import` (older callers pass a plain string).
   final String kind;
   final String? id;
 
+  /// For imports: `{'data': BackupData, 'prefs': Prefs}`.
+  final Object? payload;
+
   static const String demoTitle = 'Replace everything with demo data?';
-  static const String demoBody = 'Your current events, tasks, logs and countdowns will be replaced by the sample schedule. You can undo this right after.';
+  static const String demoBody =
+      'Your current events, tasks, logs and countdowns will be replaced by the sample schedule. You can undo this right after.';
   static const String importTitle = 'Replace everything with this backup?';
-  static const String importBody = 'Every event, task, reminder, birthday, log and countdown on this phone is replaced by the backup. This cannot be undone after you close the app.';
+  static const String importBody =
+      'Every event, task, reminder, birthday, log and countdown on this phone is replaced by the backup. You can undo this right after.';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
     final actions = ref.read(appActionsProvider);
-    final demo = kind == 'demo';
     final today = ref.watch(todayProvider);
-    final counts = countsText(ref.watch(itemsProvider).value, ref.watch(logsWithStatsProvider).length, countdownsOrEmpty(ref.watch(countdownsProvider)).length);
+    final data = <String, Object?>{};
+    final raw = payload;
+    if (raw is Map) data.addAll(Map<String, Object?>.from(raw));
+    final isImport = kind == 'import' || data['kind'] == 'import';
+    final backup = data['data'] as BackupData?;
+    final prefs = data['prefs'] as Prefs?;
+    final counts = isImport && backup != null
+        ? _counts(backup.items, backup.logs.length, backup.countdowns.length)
+        : _counts(itemsOrEmpty(ref.watch(itemsProvider)), ref.watch(logsWithStatsProvider).length,
+            countdownsOrEmpty(ref.watch(countdownsProvider)).length);
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 10),
       child: Column(
@@ -34,11 +50,14 @@ class ConfirmSheet extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Text(demo ? demoTitle : importTitle, style: context.tx.shead.copyWith(color: t.text)),
+                Text(isImport ? importTitle : demoTitle, style: context.tx.shead.copyWith(color: t.text)),
                 const SizedBox(height: 8),
-                Text(demo ? demoBody : importBody, style: context.tx.sheadSmall),
+                Text(isImport ? importBody : demoBody, style: context.tx.sheadSmall),
                 const SizedBox(height: 12),
-                Text('Being replaced: $counts', style: context.tx.srowSmall),
+                Text(
+                  isImport ? 'Coming in: $counts' : 'Being replaced: $counts',
+                  style: context.tx.srowSmall,
+                ),
                 const SizedBox(height: 18),
                 Row(
                   children: <Widget>[
@@ -52,10 +71,14 @@ class ConfirmSheet extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: CalyxButton(
-                        label: demo ? 'Load demo' : 'Import',
-                        onTap: demo
-                            ? () => actions.loadDemo(today)
-                            : () => ref.read(navProvider.notifier).closeSheet(),
+                        label: isImport ? 'Import' : 'Load demo',
+                        onTap: () {
+                          if (isImport) {
+                            if (backup != null && prefs != null) actions.applyImport(backup, prefs);
+                          } else {
+                            actions.loadDemo(today);
+                          }
+                        },
                       ),
                     ),
                   ],
@@ -68,10 +91,10 @@ class ConfirmSheet extends ConsumerWidget {
     );
   }
 
-  String countsText(List<Item>? items, int logs, int countdowns) {
+  String _counts(List<Item>? items, int logs, int countdowns) {
     final all = items ?? const <Item>[];
     final tasks = all.where((i) => i.type == ItemType.task).length;
-    final events = all.where((i) => i.type != ItemType.task).length;
+    final events = all.length - tasks;
     return '$events items, $tasks tasks, $logs logs, $countdowns countdowns';
   }
 }

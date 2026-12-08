@@ -13,11 +13,14 @@ import '../data/models/countdown.dart';
 import '../data/models/item.dart';
 import '../data/models/log_models.dart';
 import '../data/models/prefs.dart';
+import '../data/repos/backup_service.dart';
+import '../data/repos/data_transfer.dart';
 import '../data/repos/demo_seeder.dart';
 import '../data/repos/repos.dart';
 import 'clock_providers.dart';
 import 'nav_state.dart';
 import 'providers.dart';
+import 'scheduler_providers.dart';
 import 'toast_controller.dart';
 
 /// Every user action from the mock's `ACT` table, routed through the
@@ -42,6 +45,7 @@ class AppActions {
   ItemsRepo get itemsRepo => ref.read(itemsRepoProvider);
   LogsRepo get logsRepo => ref.read(logsRepoProvider);
   CountdownsRepo get cdRepo => ref.read(countdownsRepoProvider);
+  DataTransfer get data => ref.read(dataTransferProvider);
 
   Item? item(String? id) {
     if (id == null) return null;
@@ -70,6 +74,8 @@ class AppActions {
   Future<void> guard(Future<void> Function() write) async {
     try {
       await write();
+      // Every successful write can move an alert (PLAN.md 6.2).
+      rebuildNotifications();
     } catch (_) {
       toast(Assumptions.dbError);
     }
@@ -355,16 +361,101 @@ class AppActions {
   Future<void> setTheme(String id) => setPrefer((p) => p.copyWith(theme: id));
 
   /// Re-plans notifications after the reminder style or snooze changed.
-  /// Phase 4 replaces the body with `NotificationScheduler.rebuild()`.
-  void rebuildNotifications() {}
+  /// Debounced by the scheduler (500 ms).
+  void rebuildNotifications() => ref.read(schedulerProvider.notifier).rebuild();
 
   void markSeen() => setPrefer((p) => p.copyWith(seen: true));
 
-  // -- Settings > Your data (Phase 3 wires files and the real DB) ------------
-  void exportBackup() => toast('Backup exported');
-  void importBackup() => toast('Pick a backup file to import');
-  void exportIcs() => toast('Calendar exported as .ics');
-  void importIcs() => toast('Pick an .ics file to import');
+  // -- Settings > Your data --------------------------------------------------
+  BackupData _snapshot() => data.snapshot(items: items, logs: defs, entries: entries, countdowns: countdowns);
+
+  /// Exports everything to a JSON file through the share sheet.
+  Future<void> exportBackup() async {
+    try {
+      await data.exportBackup(
+        _snapshot(),
+        ref.read(prefsProvider).value ?? const Prefs(),
+        ref.read(clockProvider).now(),
+      );
+      toast('Backup exported');
+    } catch (_) {
+      toast("Couldn't export the backup. Try again.");
+    }
+  }
+
+  /// Picks a backup and asks for confirmation before replacing everything.
+  Future<void> importBackup() async {
+    try {
+      final raw = await data.pickBackup();
+      if (raw == null) return;
+      final parsed = data.parseBackup(raw);
+      final prefs = data.prefsFrom(raw);
+      nav.openSheet(SheetRoute(
+        kind: SheetKind.confirm,
+        payload: <String, Object?>{'kind': 'import', 'data': parsed, 'prefs': prefs},
+      ));
+    } on BackupFormatError catch (e) {
+      toast("That file isn't a valid backup (${e.field})");
+    } catch (_) {
+      toast("Couldn't read that file. Try again.");
+    }
+  }
+
+  Future<void> exportIcs() async {
+    try {
+      await data.exportIcs(items, ref.read(clockProvider).now());
+      toast('Calendar exported as .ics');
+    } catch (_) {
+      toast("Couldn't export the calendar. Try again.");
+    }
+  }
+
+  Future<void> importIcs() async {
+    try {
+      final raw = await data.pickIcs();
+      if (raw == null) return;
+      final imported = data.parseIcs(raw);
+      if (imported.isEmpty) {
+        toast('No events or tasks found in that file');
+        return;
+      }
+      await guard(() async {
+        for (final it in imported) {
+          await itemsRepo.upsert(it);
+        }
+        toast('${imported.length} ${imported.length == 1 ? 'item' : 'items'} imported');
+      });
+    } catch (_) {
+      toast("Couldn't read that file. Try again.");
+    }
+  }
+
+  /// Applies a confirmed backup import in one transaction (Undo restores the
+  /// previous data).
+  Future<void> applyImport(BackupData data, Prefs prefs) async {
+    final itemsSnapshot = items;
+    final defsSnapshot = defs;
+    final entriesSnapshot = entries;
+    final cdsSnapshot = countdowns;
+    final prefsSnapshot = ref.read(prefsRepoProvider).current;
+    await guard(() async {
+      await itemsRepo.replaceAll(data.items);
+      await logsRepo.replaceAll(data.logs, data.entries);
+      await cdRepo.replaceAll(data.countdowns);
+      await setPrefer((_) => prefs);
+      nav.closeSheet();
+      rebuildNotifications();
+      toast('Backup imported', undo: () async {
+        await guard(() async {
+          await itemsRepo.replaceAll(itemsSnapshot);
+          await logsRepo.replaceAll(defsSnapshot, entriesSnapshot);
+          await cdRepo.replaceAll(cdsSnapshot);
+          await setPrefer((_) => prefsSnapshot);
+          rebuildNotifications();
+        });
+      });
+    });
+  }
 
   void newLog() => nav.openSheet(const SheetRoute(kind: SheetKind.composer, presetType: null, payload: 'log'));
 
@@ -390,7 +481,10 @@ class AppActions {
     });
   }
 
-  void recheckHealth() => toast(Assumptions.allGood);
+  /// The mock's "All good" toast when every health check passes, otherwise a
+  /// nudge to fix what is blocked.
+  void recheckResult(bool allOk) =>
+      toast(allOk ? Assumptions.allGood : 'Some alerts are blocked. Fix the items above.');
 
   /// `quickAdd()` — the Tasks quick-add bar parses the text as a task.
   Future<void> quickAdd(String raw) async {

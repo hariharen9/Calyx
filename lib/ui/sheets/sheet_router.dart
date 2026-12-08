@@ -28,7 +28,12 @@ Widget? sheetFor(BuildContext context, WidgetRef ref, SheetRoute r) {
     case SheetKind.logMenu:
       return LogMenuSheet(logId: r.id ?? '', entryId: r.payload as String?);
     case SheetKind.confirm:
-      return ConfirmSheet(kind: (r.payload as String?) ?? 'demo', id: r.id);
+      final p = r.payload;
+      return ConfirmSheet(
+        kind: p is String ? p : 'demo',
+        id: r.id,
+        payload: p is Map ? p : null,
+      );
     case SheetKind.health:
       return const NotificationHealthSheet();
     case SheetKind.signIn:

@@ -8,6 +8,7 @@ import '../data/models/item.dart';
 import '../data/models/log_models.dart';
 import '../data/models/prefs.dart';
 import '../data/db/app_database.dart';
+import '../data/repos/data_transfer.dart';
 import '../data/repos/drift_repos.dart';
 import '../data/repos/repos.dart';
 import '../domain/log_stats.dart';
@@ -22,6 +23,9 @@ final databaseProvider = Provider<AppDatabase>((ref) => throw StateError('databa
 final itemsRepoProvider = Provider<ItemsRepo>((ref) => DriftItemsRepo(ref.watch(databaseProvider)));
 final logsRepoProvider = Provider<LogsRepo>((ref) => DriftLogsRepo(ref.watch(databaseProvider)));
 final countdownsRepoProvider = Provider<CountdownsRepo>((ref) => DriftCountdownsRepo(ref.watch(databaseProvider)));
+
+/// File pickers, share sheet, backup and .ics import/export.
+final dataTransferProvider = Provider<DataTransfer>((ref) => DataTransfer());
 
 /// Provided by bootstrap (`SharedPrefsRepo`) or overridden by tests.
 final prefsRepoProvider = Provider<PrefsRepo>((ref) => throw StateError('prefs repo not provided'));

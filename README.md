@@ -58,23 +58,29 @@ flutter build apk --release --split-per-abi
 The release build is signed with a local keystore through
 `android/key.properties` (gitignored; copy `android/key.properties.example`).
 
-## Pixel parity
+## Data, back-up and alerts
 
-Phase 1 ports the mock at 1 CSS px = 1 Flutter dp and checks it with
-screenshots:
+- Everything is stored in SQLite (`drift`), including tombstones so undo and a
+  later sync can tell a deletion from a missing row.
+- Settings → Your data exports a JSON backup and an `.ics` calendar through the
+  Android share sheet, and imports both back. Imports ask for confirmation and
+  can be undone.
+- Demo data is optional (Settings → Demo data); a fresh install starts empty.
+- Reminders, events, tasks and birthdays are scheduled as local notifications
+  with exact alarms. Loud reminders use the `alarm` package with a looping
+  bundled tone, a full-screen ring screen, snooze and dismiss.
+- A daily `workmanager` task re-plans the 45-day alert window.
+
+See `docs/PARITY.md` for the visual and device checks and `docs/ACTION_MAP.md`
+for the action coverage.
+
+## Tests
 
 ```sh
-pwsh tool/parity/run.ps1
+flutter analyze
+flutter test                       # unit, repository and widget tests
+flutter test integration_test      # end-to-end flow on a device/emulator
 ```
-
-This captures the mock with Playwright (`tool/parity/capture_reference.mjs`),
-renders every state for all four themes with `flutter test --update-goldens
-test/goldens` (`lib/dev/capture_app.dart`), and writes a diff report to
-`docs/PARITY.md` (`tool/parity/diff.py`). The gate is a mean absolute pixel
-difference under 3% for every state and theme. The baseline is the mock's
-`.app` area at 392×852, DPR 2, frozen clock 2026-10-14 14:30:30, reduce motion
-on. Alignment is confirmed by comparison against the *rendered* mock rather
-than by re-deriving numbers from CSS.
 
 ## Privacy
 

@@ -11,6 +11,7 @@ import 'state/app_actions.dart';
 import 'state/clock_providers.dart';
 import 'state/providers.dart';
 import 'state/sync_state.dart';
+import 'ui/alarm/alarm_ring_screen.dart';
 import 'ui/shell/app_shell.dart';
 import 'ui/transitions/theme_reveal.dart';
 import 'ui/widgets/theme_card.dart';
@@ -79,7 +80,8 @@ class _CalyxAppState extends ConsumerState<CalyxApp> with WidgetsBindingObserver
               Positioned.fill(
                 child: RepaintBoundary(
                   key: _captureKey,
-                  child: _RootView(navKey: navKey),
+                  // Rings loud alarms above everything else.
+                  child: AlarmHost(child: _RootView(navKey: navKey)),
                 ),
               ),
               if (reveal != null)

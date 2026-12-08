@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'shell_exports.dart';
+import 'package:calyx/state/scheduler_providers.dart';
 
 /// Tabs, overlays, dock host and the Android back stack (PLAN.md 3.A).
 class AppShell extends ConsumerStatefulWidget {
@@ -10,14 +11,37 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => AppShellState();
 }
 
-class AppShellState extends ConsumerState<AppShell> {
+class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver {
   final ScrollController view = ScrollController();
   final TextEditingController quick = TextEditingController();
   final FocusNode quickFocus = FocusNode();
   PageKind? _lastPage;
+  bool _scheduledOnce = false;
+  String? _zone;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    // Rebuild on resume and whenever the device time zone changed (PLAN.md 6.5).
+    final scheduler = ref.read(schedulerProvider);
+    scheduler.currentZone().then((zone) {
+      if (zone != _zone) {
+        _zone = zone;
+        ref.read(schedulerProvider.notifier).rebuildNow();
+      }
+    });
+    ref.read(schedulerProvider.notifier).rebuildNow();
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     view.dispose();
     quick.dispose();
     quickFocus.dispose();
@@ -32,6 +56,12 @@ class AppShellState extends ConsumerState<AppShell> {
     final actions = ref.read(appActionsProvider);
     final navCtl = ref.read(navProvider.notifier);
     final page = nav.page;
+    // Once the database stream has emitted, plan and schedule every alert.
+    final items = ref.watch(itemsProvider);
+    if (!_scheduledOnce && items.value != null) {
+      _scheduledOnce = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(schedulerProvider.notifier).rebuildNow());
+    }
     if (page != null && _lastPage != page.kind) {
       _lastPage = page.kind;
       WidgetsBinding.instance.addPostFrameCallback((_) {

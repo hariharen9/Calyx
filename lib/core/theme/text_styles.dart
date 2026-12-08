@@ -69,6 +69,9 @@ class CalyxText {
   TextStyle get heroLabel => body(13, weight: FontWeight.w700, color: tokens.heroMuted);
   TextStyle get heroTitle => _disp(27);
   TextStyle get heroLine => body(14, weight: FontWeight.w600, color: tokens.heroMuted);
+  /// The huge clock on the ringing-alarm screen.
+  TextStyle get heroHuge => _disp(64, height: 1);
+
   TextStyle get heroNext => body(13, weight: FontWeight.w600, color: tokens.heroMuted);
   TextStyle get ringBig => _disp(tokens.ringLabelSize ?? 25);
   TextStyle get ringSmall => body(11, weight: FontWeight.w700, color: tokens.heroMuted);
