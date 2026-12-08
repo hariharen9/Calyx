@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../core/time/date_utils.dart';
-import '../models/countdown.dart';
-import '../models/item.dart';
-import '../models/log_models.dart';
-import '../models/prefs.dart';
-import 'repos.dart';
+import 'package:calyx/core/time/date_utils.dart';
+import 'package:calyx/data/models/countdown.dart';
+import 'package:calyx/data/models/item.dart';
+import 'package:calyx/data/models/log_models.dart';
+import 'package:calyx/data/models/prefs.dart';
+import 'package:calyx/data/repos/demo_seeder.dart';
+import 'package:calyx/data/repos/repos.dart';
 
 /// In-memory repositories used by Phase 1 (UI parity on the demo data) and by
 /// tests. Mutation semantics mirror the Drift repositories of Phase 2:
@@ -59,15 +60,6 @@ class FakeStore {
   }
 
   String get today => _today;
-}
-
-class Seed {
-  Seed({required this.items, required this.logs, required this.entries, required this.countdowns});
-  final List<Item> items;
-  final List<LogDef> logs;
-  final List<LogEntry> entries;
-  final List<Countdown> countdowns;
-  static final Seed empty = Seed(items: <Item>[], logs: <LogDef>[], entries: <LogEntry>[], countdowns: <Countdown>[]);
 }
 
 class FakeItemsRepo implements ItemsRepo {

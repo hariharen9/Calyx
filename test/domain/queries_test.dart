@@ -1,5 +1,5 @@
 import 'package:calyx/data/repos/demo_seeder.dart';
-import 'package:calyx/data/repos/fake_repos.dart';
+import '../helpers/fake_repos.dart';
 import 'package:calyx/domain/countdown_parts.dart';
 import 'package:calyx/domain/log_stats.dart';
 import 'package:calyx/domain/queries.dart';

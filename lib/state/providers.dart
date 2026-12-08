@@ -7,27 +7,21 @@ import '../data/models/countdown.dart';
 import '../data/models/item.dart';
 import '../data/models/log_models.dart';
 import '../data/models/prefs.dart';
-import '../data/repos/demo_seeder.dart';
-import '../data/repos/fake_repos.dart';
+import '../data/db/app_database.dart';
+import '../data/repos/drift_repos.dart';
 import '../data/repos/repos.dart';
 import '../domain/log_stats.dart';
 import '../domain/task_groups.dart';
 import 'clock_providers.dart';
 
-// Phase 1 wires the demo seed behind in-memory repositories. Phase 3 swaps the
-// store for the Drift repositories.
+/// The SQLite database, opened by bootstrap (`AppDatabase()`) or overridden
+/// with `AppDatabase.memory()` in tests.
+final databaseProvider = Provider<AppDatabase>((ref) => throw StateError('database not provided'));
 
-final demoStoreProvider = Provider<FakeStore>((ref) {
-  final today = ref.watch(todayProvider);
-  final store = FakeStore(const DemoSeeder().build(today), today: today);
-  ref.onDispose(store.dispose);
-  return store;
-});
-
-final itemsRepoProvider = Provider<ItemsRepo>((ref) => FakeItemsRepo(ref.watch(demoStoreProvider)));
-final logsRepoProvider = Provider<LogsRepo>((ref) => FakeLogsRepo(ref.watch(demoStoreProvider)));
-final countdownsRepoProvider =
-    Provider<CountdownsRepo>((ref) => FakeCountdownsRepo(ref.watch(demoStoreProvider)));
+/// Real repositories backed by Drift; everything the UI shows flows from here.
+final itemsRepoProvider = Provider<ItemsRepo>((ref) => DriftItemsRepo(ref.watch(databaseProvider)));
+final logsRepoProvider = Provider<LogsRepo>((ref) => DriftLogsRepo(ref.watch(databaseProvider)));
+final countdownsRepoProvider = Provider<CountdownsRepo>((ref) => DriftCountdownsRepo(ref.watch(databaseProvider)));
 
 /// Provided by bootstrap (`SharedPrefsRepo`) or overridden by tests.
 final prefsRepoProvider = Provider<PrefsRepo>((ref) => throw StateError('prefs repo not provided'));

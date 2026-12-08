@@ -1,12 +1,11 @@
-import '../../core/recurrence/recurrence.dart';
-import '../../core/time/date_utils.dart';
-import '../../data/models/countdown.dart';
-import '../../data/models/item.dart';
-import '../../data/models/log_models.dart';
-import 'fake_repos.dart';
+import 'package:calyx/core/time/date_utils.dart';
+import 'package:calyx/data/models/countdown.dart';
+import 'package:calyx/data/models/item.dart';
+import 'package:calyx/data/models/log_models.dart';
+import 'package:calyx/core/recurrence/recurrence.dart';
 
-/// The mock's seed (`seedAll()`) converted into rows with every date anchored
-/// to the real clock.
+/// The mock's `seedAll()` converted into rows with every date anchored to the
+/// real clock. Used by the optional "Demo data" setting and by tests.
 ///
 /// The mock's anchor is 2026-10-14. Every key is shifted by
 /// `7 * round((today − anchor) / 7)` days so weekday relationships survive.
@@ -83,22 +82,8 @@ class DemoSeeder {
         k: 4,
         repeat: kRepeatPresets['yearly'],
       ),
-      Item(
-        id: id(),
-        type: ItemType.reminder,
-        title: "Pick up Meera's gift",
-        date: k('2026-10-14'),
-        start: '18:00',
-        k: 4,
-      ),
-      Item(
-        id: id(),
-        type: ItemType.reminder,
-        title: 'Call insurance about the claim',
-        date: k('2026-10-15'),
-        start: '10:00',
-        k: 3,
-      ),
+      Item(id: id(), type: ItemType.reminder, title: "Pick up Meera's gift", date: k('2026-10-14'), start: '18:00', k: 4),
+      Item(id: id(), type: ItemType.reminder, title: 'Call insurance about the claim', date: k('2026-10-15'), start: '10:00', k: 3),
       Item(
         id: id(),
         type: ItemType.reminder,
@@ -131,8 +116,7 @@ class DemoSeeder {
     ];
 
     final entries = <LogEntry>[];
-    LogDef log(String name, String icon, int target, int kk, String lastMock,
-        List<int> gaps, double cost, List<String> notes) {
+    LogDef log(String name, String icon, int target, int kk, String lastMock, List<int> gaps, double cost, List<String> notes) {
       final logId = id();
       var d = k(lastMock);
       final occ = <LogEntry>[];
@@ -146,19 +130,13 @@ class DemoSeeder {
     }
 
     final logs = <LogDef>[
-      log('Haircut', 'scissors', 28, 4, '2026-09-17', const <int>[27, 28, 27, 28, 27, 28, 28], 35,
-          const <String>['Salon cut & trim']),
-      log('Car wash', 'car', 14, 1, '2026-10-01', const <int>[12, 14, 13, 15, 12, 13], 12,
-          const <String>['Full exterior wash', 'Wash + vacuum']),
-      log('Gym workout', 'dumbbell', 2, 5, '2026-10-12',
-          const <int>[2, 3, 2, 1, 2, 3, 2, 2, 3, 2, 2, 1, 2, 3, 2, 2], 0,
+      log('Haircut', 'scissors', 28, 4, '2026-09-17', const <int>[27, 28, 27, 28, 27, 28, 28], 35, const <String>['Salon cut & trim']),
+      log('Car wash', 'car', 14, 1, '2026-10-01', const <int>[12, 14, 13, 15, 12, 13], 12, const <String>['Full exterior wash', 'Wash + vacuum']),
+      log('Gym workout', 'dumbbell', 2, 5, '2026-10-12', const <int>[2, 3, 2, 1, 2, 3, 2, 2, 3, 2, 2, 1, 2, 3, 2, 2], 0,
           const <String>['Push day', 'Pull day', 'Legs', 'Cardio']),
-      log('Water filter', 'drop', 60, 2, '2026-08-17', const <int>[60, 57, 59], 18,
-          const <String>['Replaced cartridge']),
-      log('Petrol', 'fuel', 9, 3, '2026-10-06', const <int>[8, 9, 7, 10, 8, 9], 42,
-          const <String>['Full tank']),
-      log('Water plants', 'leaf', 3, 2, '2026-10-11', const <int>[3, 4, 3, 3, 4, 3, 3, 3], 0,
-          const <String>['All plants']),
+      log('Water filter', 'drop', 60, 2, '2026-08-17', const <int>[60, 57, 59], 18, const <String>['Replaced cartridge']),
+      log('Petrol', 'fuel', 9, 3, '2026-10-06', const <int>[8, 9, 7, 10, 8, 9], 42, const <String>['Full tank']),
+      log('Water plants', 'leaf', 3, 2, '2026-10-11', const <int>[3, 4, 3, 3, 4, 3, 3, 3], 0, const <String>['All plants']),
     ];
 
     final countdowns = <Countdown>[
@@ -172,3 +150,16 @@ class DemoSeeder {
     return Seed(items: items, logs: logs, entries: entries, countdowns: countdowns);
   }
 }
+
+/// A full set of demo rows.
+class Seed {
+  Seed({required this.items, required this.logs, required this.entries, required this.countdowns});
+  final List<Item> items;
+  final List<LogDef> logs;
+  final List<LogEntry> entries;
+  final List<Countdown> countdowns;
+  static final Seed empty = Seed(items: <Item>[], logs: <LogDef>[], entries: <LogEntry>[], countdowns: <Countdown>[]);
+}
+
+/// Deterministic ids so demo rows replaced twice keep their identity.
+String demoId(String name) => 'demo-$name';
