@@ -41,11 +41,33 @@ class AuthService {
       return null;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
-      return 'Google sign-in failed. Try again.';
+      return _googleMessage(e);
     } on FirebaseAuthException catch (e) {
       return _message(e);
-    } on Object {
-      return 'Google sign-in failed. Try again.';
+    } on Object catch (e) {
+      return 'Google sign-in failed ($e).';
+    }
+  }
+
+  String _googleMessage(GoogleSignInException e) {
+    switch (e.code) {
+      case GoogleSignInExceptionCode.clientConfigurationError:
+        return 'Google sign-in config error (check SHA-1 / OAuth client).';
+      case GoogleSignInExceptionCode.providerConfigurationError:
+        return 'Google Play Services or provider not configured.';
+      case GoogleSignInExceptionCode.uiUnavailable:
+        return 'Google sign-in UI is unavailable right now.';
+      case GoogleSignInExceptionCode.interrupted:
+        return 'Google sign-in was interrupted. Try again.';
+      case GoogleSignInExceptionCode.userMismatch:
+        return 'Selected Google account does not match. Try again.';
+      case GoogleSignInExceptionCode.canceled:
+        return 'Google sign-in canceled.';
+      case GoogleSignInExceptionCode.unknownError:
+        final desc = e.description;
+        return (desc != null && desc.isNotEmpty)
+            ? 'Google sign-in failed: $desc'
+            : 'Google sign-in failed (${e.code.name}).';
     }
   }
 

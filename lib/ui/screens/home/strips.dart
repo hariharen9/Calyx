@@ -186,10 +186,13 @@ class CdmCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
+    final isToday = days == 0;
+    final sub = isToday ? c.title : (days == 1 ? 'day to ${c.title}' : 'days to ${c.title}');
     return GestureDetector(
       onTap: onTap,
       child: SurfaceCard(
         padding: const EdgeInsets.all(14),
+        color: isToday ? t.accentSoft : null,
         child: SizedBox(
           width: 132 - 28,
           child: Column(
@@ -198,8 +201,13 @@ class CdmCard extends StatelessWidget {
             children: <Widget>[
               Text(c.emoji, style: context.tx.cdmEmoji),
               const SizedBox(height: 4),
-              Text('$days', style: context.tx.cdmBig.copyWith(color: t.text)),
-              Text('days to ${c.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tx.cdmSmall),
+              Text(
+                isToday ? 'Today!' : '$days',
+                style: isToday
+                    ? context.tx.body(18, weight: FontWeight.w800, color: t.accent)
+                    : context.tx.cdmBig.copyWith(color: t.text),
+              ),
+              Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tx.cdmSmall),
             ],
           ),
         ),

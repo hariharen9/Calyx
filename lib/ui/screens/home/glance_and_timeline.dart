@@ -687,12 +687,23 @@ class DueTodayCard extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final compact = context.compactDensity;
     final nav = ref.read(navProvider.notifier);
+    final actions = ref.read(appActionsProvider);
     final due = items
         .where((i) => i.type == ItemType.task && (i.date == k || (!i.done && i.date != null && i.date!.compareTo(k) < 0)))
         .toList()
       ..sort((a, b) => (a.date ?? k).compareTo(b.date ?? k));
     if (due.isEmpty) {
-      return const SurfaceCard(child: EmptyBox(icon: 'tasks', message: 'No tasks due. Nice.'));
+      return SurfaceCard(
+        child: EmptyBox(
+          icon: 'tasks',
+          message: 'No tasks due. Nice.',
+          footer: AddButton(
+            label: 'Plan a task',
+            icon: 'plus',
+            onTap: () => actions.compose(type: ItemType.task, date: k),
+          ),
+        ),
+      );
     }
     return SurfaceCard(
       child: Column(
@@ -703,8 +714,10 @@ class DueTodayCard extends ConsumerWidget {
               today: today,
               compact: compact,
               showTopBorder: i > 0,
+              showSubs: !due[i].done && due[i].subs.isNotEmpty,
+              onSubCheck: (idx) => actions.toggleSub(due[i].id, idx),
               onTap: () => nav.openSheet(SheetRoute(kind: SheetKind.item, id: due[i].id, date: k)),
-              onToggle: () => ref.read(itemsRepoProvider).setDone(due[i].id, !due[i].done),
+              onToggle: () => actions.toggleTask(due[i].id),
             ),
         ],
       ),

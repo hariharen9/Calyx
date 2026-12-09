@@ -126,6 +126,24 @@ class AppActions {
         await itemsRepo.setSubs(itemId, <Sub>[...t.subs, Sub(t: v)]);
       });
 
+  Future<void> removeSub(String itemId, int index) => guard(() async {
+        final t = item(itemId);
+        if (t == null || index < 0 || index >= t.subs.length) return;
+        buzz(Haptics.tapSmall);
+        final subs = List<Sub>.of(t.subs)..removeAt(index);
+        await itemsRepo.setSubs(itemId, subs);
+      });
+
+  Future<void> moveSub(String itemId, int from, int to) => guard(() async {
+        final t = item(itemId);
+        if (t == null || from < 0 || to < 0 || from >= t.subs.length || to >= t.subs.length || from == to) return;
+        buzz(Haptics.tapSmall);
+        final subs = List<Sub>.of(t.subs);
+        final moved = subs.removeAt(from);
+        subs.insert(to, moved);
+        await itemsRepo.setSubs(itemId, subs);
+      });
+
   Future<void> deleteItem(String id, {String? title}) async {
     final it = item(id);
     if (it == null) return;

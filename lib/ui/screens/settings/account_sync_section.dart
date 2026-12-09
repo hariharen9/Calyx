@@ -1,9 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/sync/sync_service.dart';
 import '../../../state/account_providers.dart';
-import '../../../state/nav_state.dart';
-import '../../widgets/controls.dart';
 import '../screen_exports.dart';
 
 /// PLAN.md 3.K.1 — Account and sync rows, built from the mock's `.srow`,
@@ -49,32 +48,55 @@ class AccountSyncSection extends ConsumerWidget {
           ),
           Srow(
             title: 'Sync',
-            sub: account.syncEnabled ? account.status.label : 'Sync is off. Your data stays on this phone.',
-            trailing: Tg(
-              on: account.syncEnabled,
-              onChanged: (on) async {
-                if (on) {
-                  final ok = await ref.read(accountProvider.notifier).enableSync();
-                  if (!context.mounted) return;
-                  actions.toast(ok ? 'Sync turned on' : 'Could not start sync. Check your connection.');
-                } else {
-                  await ref.read(accountProvider.notifier).disableSync();
-                  if (!context.mounted) return;
-                  actions.toast('Sync turned off');
-                  return;
-                }
-              },
+            sub: account.syncEnabled
+                ? (account.status.error != null
+                    ? 'Sync error: ${account.status.error}'
+                    : _syncSub(account.status))
+                : 'Sync is off. Your data stays on this phone.',
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (account.syncEnabled) ...<Widget>[
+                  _SyncBadge(status: account.status),
+                  const SizedBox(width: 8),
+                ],
+                Tg(
+                  on: account.syncEnabled,
+                  onChanged: (on) async {
+                    if (on) {
+                      final ok = await ref.read(accountProvider.notifier).enableSync();
+                      if (!context.mounted) return;
+                      actions.toast(ok ? 'Sync turned on' : 'Could not start sync. Check your connection.');
+                    } else {
+                      await ref.read(accountProvider.notifier).disableSync();
+                      if (!context.mounted) return;
+                      actions.toast('Sync turned off');
+                    }
+                  },
+                ),
+              ],
             ),
           ),
           Srow(
             title: 'Sync now',
-            sub: account.syncEnabled ? 'Pull changes, then push this phone’s data' : 'Turn on Sync first',
+            sub: account.syncEnabled
+                ? (account.status.lastSynced != null
+                    ? 'Last synced ${_fmtSyncTime(account.status.lastSynced!)} · Pull & push changes'
+                    : 'Pull changes, then push this phone’s data')
+                : 'Turn on Sync first',
             trailing: account.status.busy
                 ? const CalyxSpinner(size: 16)
                 : AddButton(
                     label: 'Sync',
                     onTap: account.syncEnabled
-                        ? () => ref.read(accountProvider.notifier).syncNow()
+                        ? () async {
+                            await ref.read(accountProvider.notifier).syncNow();
+                            if (!context.mounted) return;
+                            final st = ref.read(accountProvider).status;
+                            actions.toast(
+                              st.error != null ? 'Sync failed: ${st.error}' : 'Synced just now',
+                            );
+                          }
                         : () => actions.toast('Turn on Sync first'),
                   ),
           ),
@@ -91,6 +113,42 @@ class AccountSyncSection extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+String _fmtSyncTime(DateTime at) {
+  final h = at.hour.toString().padLeft(2, '0');
+  final m = at.minute.toString().padLeft(2, '0');
+  return '$h:$m';
+}
+
+String _syncSub(SyncStatus s) {
+  if (s.lastSynced == null) return s.label;
+  return '${s.label} · ${_fmtSyncTime(s.lastSynced!)}';
+}
+
+class _SyncBadge extends StatelessWidget {
+  const _SyncBadge({required this.status});
+  final SyncStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final hasErr = status.error != null;
+    final text = status.busy ? 'Syncing' : (hasErr ? 'Paused' : (status.lastSynced != null ? 'Live' : 'Ready'));
+    final bg = hasErr ? CalyxTokens.mixTransparent(t.hi, 16) : t.accentSoft;
+    final fg = hasErr ? t.hi : t.accent;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(t.rPill),
+      ),
+      child: Text(
+        text,
+        style: context.tx.body(11, weight: FontWeight.w700, color: fg),
       ),
     );
   }

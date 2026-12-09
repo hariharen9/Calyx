@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../screens/screen_exports.dart';
 
-/// Read-only detail for any item (`.itemHtml`): rows, task steps, Edit / Done
-/// / Delete.
+/// Detail and quick-action sheet for any item: metadata rows, inline task step
+/// check/add/reorder/delete, Complete / Reopen, Edit, and Delete.
 class ItemSheet extends ConsumerWidget {
   const ItemSheet({super.key, required this.itemId});
 
@@ -28,7 +28,11 @@ class ItemSheet extends ConsumerWidget {
       rows.add(('Priority', const <String, String>{'high': 'High', 'med': 'Medium', 'low': 'Low'}[item.pri ?? 'med'] ?? 'Medium'));
     } else if (item.type == ItemType.event) {
       rows.add(('Date', longDate(date)));
-      rows.add(('Time', '${fmtT(item.start, hour: hour)} – ${fmtT(endOf(item), hour: hour)} (${dur(minOf(endOf(item)) - minOf(item.start ?? '00:00'))})'));
+      if (item.allDay) {
+        rows.add(('Time', 'All day'));
+      } else {
+        rows.add(('Time', '${fmtT(item.start, hour: hour)} – ${fmtT(endOf(item), hour: hour)} (${dur(minOf(endOf(item)) - minOf(item.start ?? '00:00'))})'));
+      }
     } else if (item.type == ItemType.reminder) {
       rows.add(('Date', longDate(date)));
       rows.add(('Time', fmtT(item.start, hour: hour)));
@@ -40,6 +44,9 @@ class ItemSheet extends ConsumerWidget {
     if (item.loc != null && item.loc!.isNotEmpty) rows.add(('Where', item.loc!));
     if (item.notes != null && item.notes!.isNotEmpty) rows.add(('Notes', item.notes!));
     final subs = item.subs;
+    final doneSubs = subs.where((s) => s.d).length;
+    final typeIcon = kTypeIcons[item.type] ?? 'cal';
+
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 10),
       child: Column(
@@ -51,44 +58,89 @@ class ItemSheet extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Container(width: 6, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(item.title, style: context.tx.shead.copyWith(color: t.text)),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${kTypeLabels[item.type]}${isTask && item.done ? ' · Completed' : ''}',
-                              style: context.tx.sheadSmall,
-                            ),
-                          ],
-                        ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: CalyxTokens.mixTransparent(color, 16),
+                        borderRadius: BorderRadius.circular(t.rMd),
                       ),
-                    ],
-                  ),
+                      alignment: Alignment.center,
+                      child: CalyxIcon(typeIcon, size: 22, color: color),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(
+                            item.title,
+                            style: context.tx.shead.copyWith(
+                              color: isTask && item.done ? t.muted : t.text,
+                              decoration: isTask && item.done ? TextDecoration.lineThrough : null,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: <Widget>[
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: CalyxTokens.mixTransparent(color, 14),
+                                  borderRadius: BorderRadius.circular(t.rPill),
+                                ),
+                                child: Text(
+                                  kTypeLabels[item.type] ?? '',
+                                  style: context.tx.body(11.5, weight: FontWeight.w700, color: color),
+                                ),
+                              ),
+                              if (isTask && item.done)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: t.accentSoft,
+                                    borderRadius: BorderRadius.circular(t.rPill),
+                                  ),
+                                  child: Text(
+                                    'Completed',
+                                    style: context.tx.body(11.5, weight: FontWeight.w700, color: t.accent),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 SurfaceCard(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
                   child: Column(
                     children: <Widget>[
-                      for (final row in rows)
+                      for (var i = 0; i < rows.length; i++)
                         Container(
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(border: Border(top: BorderSide(color: t.hair))),
+                          decoration: BoxDecoration(
+                            border: i > 0 ? Border(top: BorderSide(color: t.hair)) : null,
+                          ),
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Expanded(child: Text(row.$1, style: context.tx.mrow.copyWith(color: t.muted))),
+                              Expanded(child: Text(rows[i].$1, style: context.tx.mrow.copyWith(color: t.muted))),
                               Flexible(
                                 flex: 2,
-                                child: Text(row.$2, textAlign: TextAlign.right, style: context.tx.mrow.copyWith(color: t.text)),
+                                child: Text(
+                                  rows[i].$2,
+                                  textAlign: TextAlign.right,
+                                  style: context.tx.mrow.copyWith(color: t.text),
+                                ),
                               ),
                             ],
                           ),
@@ -97,11 +149,35 @@ class ItemSheet extends ConsumerWidget {
                   ),
                 ),
                 if (isTask) ...<Widget>[
-                  const SectionHead('Steps', margin: EdgeInsets.fromLTRB(6, 16, 6, 8)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 16, 6, 8),
+                    child: Row(
+                      children: <Widget>[
+                        const Expanded(child: SectionHead('Steps', margin: EdgeInsets.zero)),
+                        if (subs.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: doneSubs == subs.length ? t.accentSoft : t.surface2,
+                              borderRadius: BorderRadius.circular(t.rPill),
+                            ),
+                            child: Text(
+                              '$doneSubs/${subs.length}',
+                              style: context.tx.body(
+                                11.5,
+                                weight: FontWeight.w700,
+                                color: doneSubs == subs.length ? t.accent : t.muted,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                   SurfaceCard(
                     child: Column(
                       children: <Widget>[
-                        for (var i = 0; i < subs.length; i++) _SubRow(item: item, index: i),
+                        for (var i = 0; i < subs.length; i++)
+                          _SubRow(item: item, index: i, total: subs.length),
                         _AddSubRow(itemId: item.id),
                       ],
                     ),
@@ -150,9 +226,10 @@ class ItemSheet extends ConsumerWidget {
 }
 
 class _SubRow extends ConsumerWidget {
-  const _SubRow({required this.item, required this.index});
+  const _SubRow({required this.item, required this.index, required this.total});
   final Item item;
   final int index;
+  final int total;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -160,22 +237,80 @@ class _SubRow extends ConsumerWidget {
     final sub = item.subs[index];
     final actions = ref.read(appActionsProvider);
     return Container(
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: index == 0 ? const Color(0x00000000) : t.hair))),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      decoration: BoxDecoration(
+        border: index > 0 ? Border(top: BorderSide(color: t.hair)) : null,
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
       child: Row(
         children: <Widget>[
-          CheckBox(checked: sub.d, onTap: () => actions.toggleSub(item.id, index)),
+          CheckBox(checked: sub.d, size: 22, onTap: () => actions.toggleSub(item.id, index)),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              sub.t,
-              style: context.tx.taskTitle.copyWith(
-                color: sub.d ? t.muted : t.text,
-                decoration: sub.d ? TextDecoration.lineThrough : null,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => actions.toggleSub(item.id, index),
+              child: Text(
+                sub.t,
+                style: context.tx.taskTitle.copyWith(
+                  color: sub.d ? t.muted : t.text,
+                  decoration: sub.d ? TextDecoration.lineThrough : null,
+                ),
               ),
             ),
           ),
+          if (total > 1) ...<Widget>[
+            if (index > 0)
+              _StepIconBtn(
+                icon: 'chevU',
+                label: 'Move step up',
+                color: t.muted,
+                onTap: () => actions.moveSub(item.id, index, index - 1),
+              ),
+            if (index < total - 1)
+              _StepIconBtn(
+                icon: 'chevD',
+                label: 'Move step down',
+                color: t.muted,
+                onTap: () => actions.moveSub(item.id, index, index + 1),
+              ),
+          ],
+          _StepIconBtn(
+            icon: 'x',
+            label: 'Remove step',
+            color: t.muted,
+            onTap: () => actions.removeSub(item.id, index),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _StepIconBtn extends StatelessWidget {
+  const _StepIconBtn({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: CalyxIcon(icon, size: 14, color: color),
+        ),
       ),
     );
   }
@@ -198,17 +333,43 @@ class _AddSubRowState extends ConsumerState<_AddSubRow> {
     super.dispose();
   }
 
+  void _submit() {
+    final v = ctl.text.trim();
+    if (v.isEmpty) return;
+    ref.read(appActionsProvider).addSub(widget.itemId, v);
+    ctl.clear();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
-      child: Inp(
-        controller: ctl,
-        placeholder: 'Add a step and press enter',
-        onSubmitted: (v) {
-          ref.read(appActionsProvider).addSub(widget.itemId, v);
-          ctl.clear();
-        },
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Inp(
+              controller: ctl,
+              placeholder: 'Add a step...',
+              onSubmitted: (_) => _submit(),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _submit,
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: t.accentSoft,
+                borderRadius: BorderRadius.circular(t.rSm),
+              ),
+              alignment: Alignment.center,
+              child: CalyxIcon('plus', size: 16, color: t.accent),
+            ),
+          ),
+        ],
       ),
     );
   }
