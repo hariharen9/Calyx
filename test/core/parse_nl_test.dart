@@ -58,6 +58,60 @@ void main() {
       expect(p.pure, isTrue);
       expect(p.date, '2026-10-18');
     });
+
+    test('parses location, duration, and trailing notes', () {
+      final p = parseNL('lunch @Cafe 12:30 for 45m // bring laptop', now);
+      expect(p.type, ItemType.event);
+      expect(p.title, 'Lunch');
+      expect(p.loc, 'Cafe');
+      expect(p.start, '12:30');
+      expect(p.end, '13:15');
+      expect(p.notes, 'bring laptop');
+    });
+
+    test('parses 24-hour time ranges without am/pm', () {
+      final p = parseNL('design sync 14:00 - 15:30', now);
+      expect(p.type, ItemType.event);
+      expect(p.title, 'Design sync');
+      expect(p.start, '14:00');
+      expect(p.end, '15:30');
+    });
+
+    test('parses countdown prefix as countdown', () {
+      final p = parseNL('countdown to Japan trip dec 25', now);
+      expect(p.isCountdown, isTrue);
+      expect(p.title, 'Japan trip');
+      expect(p.date, '2026-12-25');
+      expect(p.valid, isTrue);
+    });
+
+    test('parses multi-weekday repeat, all day, p1 priority, slash date, and eom', () {
+      final gym = parseNL('gym every mon wed fri 7am', now);
+      expect(gym.repeat, const Repeat(unit: 'week', every: 1, days: <int>[1, 3, 5]));
+      expect(gym.start, '07:00');
+
+      final offsite = parseNL('team offsite all day fri', now);
+      expect(offsite.type, ItemType.event);
+      expect(offsite.allDay, isTrue);
+      expect(offsite.start, isNull);
+
+      final milk = parseNL('buy milk p1 12/25', now);
+      expect(milk.type, ItemType.task);
+      expect(milk.pri, 'high');
+      expect(milk.date, '2026-12-25');
+      expect(milk.title, 'Buy milk');
+
+      final bills = parseNL('pay bills eom', now);
+      expect(bills.date, '2026-10-31');
+
+      final dat = parseNL('dentist day after tomorrow', now);
+      expect(dat.date, '2026-10-16');
+
+      final rel = parseNL('remind me in 1h 30m to call mom', now);
+      expect(rel.type, ItemType.reminder);
+      expect(rel.start, '16:01');
+      expect(rel.title, 'Call mom');
+    });
   });
 
   group('tryMath vectors', () {

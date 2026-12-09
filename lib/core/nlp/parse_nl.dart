@@ -19,8 +19,12 @@ class ParsedNL {
     this.date,
     this.start,
     this.end,
+    this.allDay = false,
+    this.loc,
+    this.notes,
     this.repeat,
     this.pri,
+    this.isCountdown = false,
     this.valid = false,
     this.pure = false,
   });
@@ -30,8 +34,12 @@ class ParsedNL {
   final String? date;
   final String? start;
   final String? end;
+  final bool allDay;
+  final String? loc;
+  final String? notes;
   final Repeat? repeat;
   final String? pri;
+  final bool isCountdown;
   final bool valid;
   final bool pure;
 }
@@ -90,40 +98,101 @@ class _Cursor {
 
 ParsedNL parseNL(String raw, DateTime now) {
   final today = ymd(now);
-  final c = _Cursor(' ${raw.trim()} ');
+  // Extract trailing `// notes` first so note text isn't parsed as dates/times.
+  String? notes;
+  var working = raw.trim();
+  final noteIdx = working.indexOf('//');
+  if (noteIdx >= 0) {
+    final n = working.substring(noteIdx + 2).trim();
+    if (n.isNotEmpty) notes = n;
+    working = working.substring(0, noteIdx).trim();
+  }
+  final c = _Cursor(' $working ');
 
   ItemType? type;
+  bool isCountdown = false;
+  bool allDay = false;
   String? pri;
+  String? loc;
   Repeat? repeat;
   int? repWd;
   String? date;
   String? start;
   String? end;
+  int? durationMin;
 
   String mdKey(int mo, int day) {
     final y = now.year;
-    var k = '$y-${pad2(mo + 1)}-${pad2(day)}';
-    if (k.compareTo(today) < 0) k = '${y + 1}-${pad2(mo + 1)}-${pad2(day)}';
+    final clampedDay = day.clamp(1, DateTime(y, mo + 2, 0).day);
+    var k = '$y-${pad2(mo + 1)}-${pad2(clampedDay)}';
+    if (k.compareTo(today) < 0) {
+      final nextMax = DateTime(y + 1, mo + 2, 0).day;
+      k = '${y + 1}-${pad2(mo + 1)}-${pad2(day.clamp(1, nextMax))}';
+    }
     return k;
   }
 
   // 1. Explicit type prefixes.
   c.eat(r'^\s*(task|todo|to-do)\b[:\s]*', (_) => type = ItemType.task) ||
       c.eat(r'^\s*(remind me to|remind me|reminder|remind)\b[:\s]*', (_) => type = ItemType.reminder) ||
-      c.eat(r'^\s*(countdown to|countdown|count down to)\b[:\s]*', (_) => type = null) ||
+      c.eat(r'^\s*(countdown to|countdown|count down to)\b[:\s]*', (_) {
+        type = null;
+        isCountdown = true;
+      }) ||
       c.eat(r'^\s*(bday|birthday)\b[:\s]*', (_) => type = ItemType.birthday) ||
       c.eat(r'^\s*(event|meeting)\b[:\s]*', (_) => type = ItemType.event);
 
-  // 2. Priority.
-  c.eat(r'\s!(high|medium|med|low|h|m|l)\b', (m) {
-    pri = <String, String>{'h': 'high', 'm': 'med', 'l': 'low'}[m[1]![0].toLowerCase()];
-  });
+  // 2. Priority (!high, !urgent, !h, !!!, p1/p2/p3).
+  c.eat(r'\s!(high|medium|med|low|urgent|normal|h|m|l)\b', (m) {
+    final w = m[1]!.toLowerCase();
+    if (w == 'urgent' || w == 'h' || w == 'high') {
+      pri = 'high';
+    } else if (w == 'l' || w == 'low') {
+      pri = 'low';
+    } else {
+      pri = 'med';
+    }
+  }) ||
+      c.eat(r'\s(!{2,3})(?=\s|$)', (_) => pri = 'high') ||
+      c.eat(r'\s\bp([123])\b', (m) {
+        pri = const <String, String>{'1': 'high', '2': 'med', '3': 'low'}[m[1]!];
+      });
+
+  // 2b. Location (@Place or @"Multi word").
+  c.eat(r'\s@"([^"]+)"', (m) => loc = m[1]!.trim()) ||
+      c.eat(r'\s@([^\s,]+)', (m) => loc = m[1]!.trim());
+
+  // 2c. All-day flag.
+  c.eat(r'\ball[\s-]day\b', (_) => allDay = true);
 
   // 3. Repeat.
   c.eat(r'\bevery\s+weekdays?\b', (_) => repeat = kRepeatPresets['weekdays']) ||
+      c.eat(r'\bevery\s+weekends?\b', (_) {
+        repeat = const Repeat(unit: 'week', every: 1, days: <int>[6, 0]);
+      }) ||
+      c.eat(r'\bevery\s+other\s+(day|week|month|year)\b', (m) {
+        repeat = Repeat(unit: m[1]!.toLowerCase(), every: 2);
+      }) ||
+      c.eat(r'\b(biweekly|fortnightly)\b', (_) {
+        repeat = const Repeat(unit: 'week', every: 2);
+      }) ||
       c.eat(r'\bevery\s+(\d+)\s*(day|week|month|year)s?\b', (m) {
         repeat = Repeat(unit: m[2]!.toLowerCase(), every: int.parse(m[1]!));
       }) ||
+      c.eat(
+        r'\bevery\s+((?:(?:monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)(?:\s*(?:,|and|&)\s*|\s+))+(?:monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun))\b',
+        (m) {
+          final days = <int>[];
+          for (final wm in RegExp(kWdr, caseSensitive: false).allMatches(m[1]!)) {
+            final idx = wdIdx(wm[1]!);
+            if (idx >= 0 && !days.contains(idx)) days.add(idx);
+          }
+          if (days.isNotEmpty) {
+            repWd = days.first;
+            repeat = Repeat(unit: 'week', every: 1, days: days);
+          }
+        },
+      ) ||
       c.eat(
         r'\bevery\s+(monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)\b',
         (m) {
@@ -132,6 +201,15 @@ ParsedNL parseNL(String raw, DateTime now) {
           repeat = Repeat(unit: 'week', every: 1, days: <int>[idx]);
         },
       ) ||
+      c.eat(r'\bevery\s+(morning|afternoon|evening|night)\b', (m) {
+        repeat = const Repeat(unit: 'day', every: 1);
+        start ??= const <String, String>{
+          'morning': '09:00',
+          'afternoon': '14:00',
+          'evening': '18:00',
+          'night': '20:00',
+        }[m[1]!.toLowerCase()];
+      }) ||
       c.eat(r'\bevery\s+(day|week|month|year)\b', (m) {
         repeat = Repeat(unit: m[1]!.toLowerCase(), every: 1);
       }) ||
@@ -146,11 +224,9 @@ ParsedNL parseNL(String raw, DateTime now) {
         repeat = Repeat(unit: map[m[1]!.toLowerCase()]!, every: 1);
       });
 
-  // 4. Relative offsets.
-  c.eat(r'\bin\s+(\d+)\s*(m|min|mins|minutes?|h|hr|hrs|hours?)\b', (m) {
-    final n = int.parse(m[1]!);
-    final mins = m[2]!.toLowerCase().startsWith('h') ? n * 60 : n;
-    var tot = nowMin(now).ceil() + mins;
+  // 4. Relative offsets & duration.
+  c.eat(r'\bin\s+(?:half\s+an?\s+hour|30\s*m)\b', (_) {
+    var tot = nowMin(now).ceil() + 30;
     var dd = today;
     if (tot >= 1440) {
       dd = addKey(today, (tot / 1440).floor());
@@ -158,7 +234,38 @@ ParsedNL parseNL(String raw, DateTime now) {
     }
     date = dd;
     start = hm(tot);
-  });
+  }) ||
+      c.eat(r'\bin\s+(\d+)\s*h(?:ours?|rs?)?\s+(\d+)\s*m(?:ins?|inutes?)?\b', (m) {
+        final mins = int.parse(m[1]!) * 60 + int.parse(m[2]!);
+        var tot = nowMin(now).ceil() + mins;
+        var dd = today;
+        if (tot >= 1440) {
+          dd = addKey(today, (tot / 1440).floor());
+          tot %= 1440;
+        }
+        date = dd;
+        start = hm(tot);
+      }) ||
+      c.eat(r'\bin\s+(\d+(?:\.\d+)?)\s*(m|min|mins|minutes?|h|hr|hrs|hours?)\b', (m) {
+        final n = double.parse(m[1]!);
+        final mins = (m[2]!.toLowerCase().startsWith('h') ? n * 60 : n).round();
+        var tot = nowMin(now).ceil() + mins;
+        var dd = today;
+        if (tot >= 1440) {
+          dd = addKey(today, (tot / 1440).floor());
+          tot %= 1440;
+        }
+        date = dd;
+        start = hm(tot);
+      });
+
+  c.eat(r'\bfor\s+(\d+)\s*h(?:ours?|rs?)?\s+(\d+)\s*m(?:ins?|inutes?)?\b', (m) {
+    durationMin = int.parse(m[1]!) * 60 + int.parse(m[2]!);
+  }) ||
+      c.eat(r'\bfor\s+(\d+(?:\.\d+)?)\s*(m|min|mins|minutes?|h|hr|hrs|hours?)\b', (m) {
+        final n = double.parse(m[1]!);
+        durationMin = (m[2]!.toLowerCase().startsWith('h') ? n * 60 : n).round();
+      });
 
   c.eat(r'\bin\s+(\d+)\s*(d|days?|w|weeks?)\b', (m) {
     date = addKey(today, int.parse(m[1]!) * (m[2]!.toLowerCase().startsWith('w') ? 7 : 1));
@@ -166,6 +273,11 @@ ParsedNL parseNL(String raw, DateTime now) {
 
   c.eat(r'\bnext\s+(week|month)\b', (m) {
     date = m[1]!.toLowerCase().startsWith('week') ? addKey(today, 7) : addMonthsKey(today, 1);
+  });
+
+  c.eat(r'\b(?:end\s+of\s+(?:the\s+)?month|eom)\b', (_) {
+    final lastDay = DateTime(now.year, now.month + 1, 0);
+    date = ymd(lastDay);
   });
 
   c.eat(r'\b(\d{4})-(\d{2})-(\d{2})\b', (m) => date = m[0]);
@@ -176,7 +288,11 @@ ParsedNL parseNL(String raw, DateTime now) {
     final a1 = m[3] ?? a2;
     start = to24(m[1]!, m[2], a1);
     end = to24(m[4]!, m[5], a2);
-  });
+  }) ||
+      c.eat(r'\b(\d{1,2}):(\d{2})\s*(?:-|–|to)\s*(\d{1,2}):(\d{2})\b', (m) {
+        start = to24(m[1]!, m[2], null);
+        end = to24(m[3]!, m[4], null);
+      });
 
   if (start == null) {
     c.eat(r'\b(?:at\s+)?(\d{1,2}):(\d{2})\s*(am|pm)?(?!\w)', (m) => start = to24(m[1]!, m[2], m[3])) ||
@@ -187,14 +303,28 @@ ParsedNL parseNL(String raw, DateTime now) {
           start = hm(h * 60);
         }) ||
         c.eat(r'\bnoon\b', (_) => start = '12:00') ||
-        c.eat(r'\bmidnight\b', (_) => start = '00:00');
+        c.eat(r'\bmidnight\b', (_) => start = '00:00') ||
+        c.eat(r'\beod\b', (_) => start = '17:00') ||
+        c.eat(r'\b(?:this\s+)?(morning|afternoon|evening)\b', (m) {
+          start = const <String, String>{
+            'morning': '09:00',
+            'afternoon': '14:00',
+            'evening': '18:00',
+          }[m[1]!.toLowerCase()];
+        });
   }
 
-  c.eat(r'\b(today|tomorrow|tmrw|tmr|tonight)\b', (m) {
-    final w = m[1]!.toLowerCase();
-    date = w == 'today' || w == 'tonight' ? today : addKey(today, 1);
-    if (w == 'tonight' && start == null) start = '20:00';
-  });
+  c.eat(r'\bday\s+after\s+(?:tomorrow|tmrw|tmr)\b', (_) => date = addKey(today, 2)) ||
+      c.eat(r'\b(yesterday|today|tomorrow|tmrw|tmr|tonight)\b', (m) {
+        final w = m[1]!.toLowerCase();
+        if (w == 'yesterday') {
+          date = addKey(today, -1);
+        } else {
+          date = w == 'today' || w == 'tonight' ? today : addKey(today, 1);
+        }
+        if (w == 'tonight' && start == null) start = '20:00';
+      }) ||
+      c.eat(r'\b(?:this\s+)?weekend\b', (_) => date = nextWd(6, today, inclusive: true));
 
   if (date == null) {
     final weekday = RegExp(
@@ -225,6 +355,30 @@ ParsedNL parseNL(String raw, DateTime now) {
       }
     }
   }
+  if (date == null) {
+    // M/D or MM/DD (only if valid month 1..12 and day 1..31).
+    final slash = RegExp(r'\b(\d{1,2})/(\d{1,2})\b').firstMatch(c.t);
+    if (slash != null) {
+      final mo = int.parse(slash[1]!);
+      final d = int.parse(slash[2]!);
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+        c.t = '${c.t.substring(0, slash.start)} ${c.t.substring(slash.end)}';
+        date = mdKey(mo - 1, d);
+      }
+    }
+  }
+  if (date == null) {
+    final ord = RegExp(r'\b(?:on\s+(?:the\s+)?)?(\d{1,2})(?:st|nd|rd|th)\b', caseSensitive: false).firstMatch(c.t);
+    if (ord != null) {
+      final day = int.parse(ord[1]!);
+      if (day >= 1 && day <= 31) {
+        c.t = '${c.t.substring(0, ord.start)} ${c.t.substring(ord.end)}';
+        var k = mdKey(now.month - 1, day);
+        if (k.compareTo(today) < 0) k = addMonthsKey(k, 1);
+        date = k;
+      }
+    }
+  }
   if (repWd != null && date == null) date = nextWd(repWd!, today, inclusive: true);
 
   var ti = c.t.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -236,22 +390,31 @@ ParsedNL parseNL(String raw, DateTime now) {
   }
   final title = ti.isNotEmpty ? ti[0].toUpperCase() + ti.substring(1) : '';
   final hasT = start != null;
-  type ??= hasT ? ItemType.event : ItemType.task;
-
-  if (type == ItemType.event) {
-    date ??= today;
-    start ??= '09:00';
-    end ??= hm(minOf(start!) + 60);
+  if (!isCountdown) {
+    type ??= (hasT || allDay || durationMin != null || loc != null) ? ItemType.event : ItemType.task;
   }
-  if (type == ItemType.reminder) {
+
+  if (isCountdown) {
+    date ??= today;
+    start = null;
+    end = null;
+  } else if (type == ItemType.event) {
+    date ??= today;
+    if (allDay) {
+      start = null;
+      end = null;
+    } else {
+      start ??= '09:00';
+      end ??= hm(minOf(start!) + (durationMin ?? 60));
+    }
+  } else if (type == ItemType.reminder) {
     date ??= today;
     start ??= date == today ? hm((nowMin(now) + 30).ceil() ~/ 30 * 30) : '09:00';
-  }
-  if (type == ItemType.birthday) {
+  } else if (type == ItemType.birthday) {
     date ??= today;
+    allDay = true;
     repeat = kRepeatPresets['yearly'];
-  }
-  if (type == ItemType.task) {
+  } else if (type == ItemType.task) {
     start = null;
     end = null;
   }
@@ -262,10 +425,14 @@ ParsedNL parseNL(String raw, DateTime now) {
     date: date,
     start: start,
     end: end,
+    allDay: allDay,
+    loc: loc,
+    notes: notes,
     repeat: repeat,
     pri: pri,
+    isCountdown: isCountdown,
     valid: title.isNotEmpty,
-    pure: title.isEmpty && date != null && !hasT && repeat == null,
+    pure: title.isEmpty && date != null && !hasT && repeat == null && !isCountdown,
   );
 }
 

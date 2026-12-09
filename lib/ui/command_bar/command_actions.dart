@@ -16,6 +16,12 @@ import '../../state/providers.dart';
 Future<void> commandCommit(WidgetRef ref, ParsedNL p, String today) async {
   final actions = ref.read(appActionsProvider);
   final nav = ref.read(navProvider.notifier);
+  if (p.isCountdown) {
+    nav.setCommand(false);
+    actions.buzz(16);
+    await commandCountdown(ref, p.title, p.date ?? today, today);
+    return;
+  }
   final type = p.type ?? ItemType.task;
   nav.setCommand(false);
   actions.buzz(16);
@@ -29,8 +35,11 @@ Future<void> commandCommit(WidgetRef ref, ParsedNL p, String today) async {
           type: ItemType.event,
           title: p.title,
           date: p.date ?? today,
-          start: p.start ?? '09:00',
-          end: p.end ?? hm(minOf(p.start ?? '09:00') + 60),
+          start: p.allDay ? null : (p.start ?? '09:00'),
+          end: p.allDay ? null : (p.end ?? hm(minOf(p.start ?? '09:00') + 60)),
+          allDay: p.allDay,
+          loc: p.loc,
+          notes: p.notes,
           k: itemsOrEmpty(ref.read(itemsProvider)).length % 5 + 1,
           repeat: p.repeat,
         ),
@@ -44,6 +53,8 @@ Future<void> commandCommit(WidgetRef ref, ParsedNL p, String today) async {
           title: p.title,
           date: p.date ?? today,
           start: p.start ?? '09:00',
+          loc: p.loc,
+          notes: p.notes,
           k: 4,
           repeat: p.repeat,
         ),
@@ -57,6 +68,8 @@ Future<void> commandCommit(WidgetRef ref, ParsedNL p, String today) async {
           title: p.title,
           date: p.date ?? today,
           allDay: true,
+          loc: p.loc,
+          notes: p.notes,
           k: 4,
           repeat: p.repeat ?? kRepeatPresets['yearly'],
         ),
@@ -64,7 +77,15 @@ Future<void> commandCommit(WidgetRef ref, ParsedNL p, String today) async {
       );
     case ItemType.task:
       await actions.addItem(
-        Item(id: id, type: ItemType.task, title: p.title, date: p.date, pri: p.pri ?? 'med'),
+        Item(
+          id: id,
+          type: ItemType.task,
+          title: p.title,
+          date: p.date,
+          pri: p.pri ?? 'med',
+          loc: p.loc,
+          notes: p.notes,
+        ),
         message: 'Task added$suffix',
       );
   }

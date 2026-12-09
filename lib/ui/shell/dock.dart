@@ -179,7 +179,7 @@ class _FabState extends State<_Fab> {
         widget.onTap();
       },
       child: Semantics(
-        label: 'Open command bar',
+        label: 'Create something',
         button: true,
         child: AnimatedScale(
           duration: const Duration(milliseconds: 300),
@@ -203,6 +203,59 @@ class _FabState extends State<_Fab> {
                 turns: _down ? .25 : 0,
                 child: CalyxIcon('plus', size: 30, color: t.onAccent),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Secondary FAB sitting above the `+` FAB to open the Command Bar.
+class CommandFab extends StatefulWidget {
+  const CommandFab({super.key, required this.onTap, required this.onHaptic});
+
+  final VoidCallback onTap;
+  final VoidCallback onHaptic;
+
+  @override
+  State<CommandFab> createState() => _CommandFabState();
+}
+
+class _CommandFabState extends State<CommandFab> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final radius = t.rFab < 0 ? 24.0 : (t.rFab * 0.78).clamp(8.0, 24.0);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      onTap: () {
+        widget.onHaptic();
+        widget.onTap();
+      },
+      child: Semantics(
+        label: 'Open command bar',
+        button: true,
+        child: AnimatedScale(
+          duration: const Duration(milliseconds: 300),
+          curve: Motion.spring,
+          scale: _down ? .9 : 1,
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: t.surface,
+              borderRadius: BorderRadius.circular(radius),
+              border: t.bw > 0 ? Border.all(color: t.line, width: t.bw) : null,
+              boxShadow: t.shadows,
+            ),
+            child: Center(
+              child: CalyxIcon('spark', size: 22, color: t.accent),
             ),
           ),
         ),

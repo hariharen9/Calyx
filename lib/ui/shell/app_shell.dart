@@ -110,6 +110,16 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
             },
           ),
         ),
+        AnimatedPositioned(
+          duration: (ref.watch(reduceMotionProvider)) ? Duration.zero : const Duration(milliseconds: 350),
+          curve: Motion.spring,
+          right: 21,
+          bottom: (tasksTab ? 154 : 90) + bottom,
+          child: CommandFab(
+            onTap: () => navCtl.setCommand(true),
+            onHaptic: () => actions.buzz(Haptics.tapTab),
+          ),
+        ),
         Positioned(
           left: 12,
           right: 12,
@@ -120,7 +130,7 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
               navCtl.go(t);
               if (view.hasClients) view.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
             },
-            onFab: () => navCtl.setCommand(true),
+            onFab: () => actions.compose(type: tasksTab ? ItemType.task : null),
             onHaptic: () => actions.buzz(Haptics.tapTab),
           ),
         ),

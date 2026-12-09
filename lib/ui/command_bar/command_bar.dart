@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/nlp/parse_nl.dart';
 import '../../core/nlp/try_math.dart';
-import '../../state/app_actions.dart';
 import '../screens/screen_exports.dart';
 import 'command_actions.dart';
 
@@ -30,10 +29,11 @@ class CmdAction {
 
 const List<String> kExamples = <String>[
   'dentist next tue 4pm',
+  'lunch @cafe 12:30 for 45m',
   'pay rent fri !high',
   'standup every weekday 9:30',
   'remind me in 20m to stretch',
-  'days until dec 25',
+  'countdown to dec 25',
   '9am ist in new york',
   'log haircut',
 ];
@@ -71,17 +71,21 @@ class _CommandBarState extends ConsumerState<CommandBar> {
   void _close() => ref.read(navProvider.notifier).setCommand(false);
 
   List<String> _chips(ParsedNL p, String hour, String today) {
-    final c = <String>[kTypeLabels[p.type] ?? 'Countdown'];
+    final c = <String>[p.isCountdown ? 'Countdown' : (kTypeLabels[p.type] ?? 'Countdown')];
     if (p.date != null) {
       c.add(dayLabel(p.date!, today: today));
     } else if (p.type == ItemType.task) {
       c.add('Anytime');
     }
-    if (p.start != null && p.type != ItemType.task) {
+    if (p.allDay) {
+      c.add('All day');
+    } else if (p.start != null && p.type != ItemType.task && !p.isCountdown) {
       c.add(fmtT(p.start, hour: hour) + (p.end != null && p.type == ItemType.event ? ' – ${fmtT(p.end, hour: hour)}' : ''));
     }
     if (p.repeat != null) c.add(repLabel(p.repeat));
     if (p.pri != null) c.add('${const <String, String>{'high': 'High', 'med': 'Medium', 'low': 'Low'}[p.pri]} priority');
+    if (p.loc != null && p.loc!.isNotEmpty) c.add('@${p.loc!}');
+    if (p.notes != null && p.notes!.isNotEmpty) c.add('Has note');
     return c;
   }
 
@@ -140,7 +144,54 @@ class _CommandBarState extends ConsumerState<CommandBar> {
       }
     }
     final p = parseNL(raw, now);
-    if (lm == null && math == null) {
+    // Power-user shortcuts: theme switching & quick navigation.
+    final tm = RegExp(r'^theme\s+([a-z]*)$', caseSensitive: false).firstMatch(raw);
+    if (tm != null) {
+      final needle = (tm[1] ?? '').toLowerCase();
+      for (final id in kThemeIds) {
+        if (needle.isEmpty || id.startsWith(needle)) {
+          final tk = themeById(id);
+          out.add(CmdAction(
+            key: 'theme-$id',
+            section: 'Theme',
+            icon: 'spark',
+            title: 'Switch to ${tk.name}',
+            sub: 'Change app appearance',
+            run: () {
+              _close();
+              actions.buzz(Haptics.tapSmall);
+              actions.setTheme(id);
+            },
+          ));
+        }
+      }
+    }
+    const navShortcuts = <String, ({String title, String icon, Tab? tab, bool settings})>{
+      'home': (title: 'Go to Home', icon: 'home', tab: Tab.home, settings: false),
+      'calendar': (title: 'Go to Calendar', icon: 'cal', tab: Tab.cal, settings: false),
+      'tasks': (title: 'Go to Tasks', icon: 'tasks', tab: Tab.tasks, settings: false),
+      'track': (title: 'Go to Track', icon: 'track', tab: Tab.track, settings: false),
+      'settings': (title: 'Open Settings and themes', icon: 'settings', tab: null, settings: true),
+    };
+    for (final e in navShortcuts.entries) {
+      if (low == e.key || low == 'go ${e.key}' || low == 'open ${e.key}') {
+        out.add(CmdAction(
+          key: 'nav-${e.key}',
+          section: 'Go to',
+          icon: e.value.icon,
+          title: e.value.title,
+          run: () {
+            _close();
+            if (e.value.settings) {
+              actions.openSettings();
+            } else if (e.value.tab != null) {
+              actions.goTab(e.value.tab!);
+            }
+          },
+        ));
+      }
+    }
+    if (lm == null && math == null && tm == null) {
       if (p.pure) {
         out.add(CmdAction(
           key: 'jump',
@@ -284,6 +335,19 @@ class _CommandBarState extends ConsumerState<CommandBar> {
                             sel: sel,
                             onPick: (i) => setState(() => sel = i),
                             onRun: (a) => a.run?.call(),
+                            onMathTap: (m) {
+                              if (m.date != null) {
+                                _close();
+                                ref.read(navProvider.notifier)
+                                  ..setSelected(m.date!)
+                                  ..setCal(pd(m.date!).year, pd(m.date!).month)
+                                  ..setCalView(CalView.month)
+                                  ..go(Tab.cal, force: true);
+                              } else {
+                                Clipboard.setData(ClipboardData(text: m.big));
+                                ref.read(appActionsProvider).toast('Copied ${m.big}');
+                              }
+                            },
                             query: q,
                             onExample: (ex) {
                               ctl.text = ex;
@@ -351,6 +415,20 @@ class _CommandBarState extends ConsumerState<CommandBar> {
             ),
           ),
           const SizedBox(width: 8),
+          if (ctl.text.isNotEmpty) ...<Widget>[
+            GestureDetector(
+              onTap: () {
+                ctl.clear();
+                setState(() => sel = 0);
+                focus.requestFocus();
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Text('Clear', style: context.tx.body(12.5, weight: FontWeight.w600, color: t.muted)),
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
           GestureDetector(
             onTap: _close,
             child: Container(
@@ -390,6 +468,7 @@ class CmdResults extends StatelessWidget {
     required this.sel,
     required this.onPick,
     required this.onRun,
+    required this.onMathTap,
     required this.query,
     required this.onExample,
   });
@@ -399,6 +478,7 @@ class CmdResults extends StatelessWidget {
   final int sel;
   final ValueChanged<int> onPick;
   final ValueChanged<CmdAction> onRun;
+  final ValueChanged<MathResult> onMathTap;
   final String query;
   final ValueChanged<String> onExample;
 
@@ -408,16 +488,29 @@ class CmdResults extends StatelessWidget {
     final children = <Widget>[];
     if (math != null) {
       children.add(
-        Container(
-          margin: const EdgeInsets.fromLTRB(2, 4, 2, 8),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: t.accentSoft, borderRadius: BorderRadius.circular(t.rMd)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(math!.big, style: context.tx.mathBig),
-              Text(math!.small, style: context.tx.mathSmall),
-            ],
+        Press(
+          onTap: () => onMathTap(math!),
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(2, 4, 2, 8),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: t.accentSoft, borderRadius: BorderRadius.circular(t.rMd)),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(math!.big, style: context.tx.mathBig),
+                      Text(math!.small, style: context.tx.mathSmall),
+                    ],
+                  ),
+                ),
+                Text(
+                  math!.date != null ? 'Open' : 'Copy',
+                  style: context.tx.body(12, weight: FontWeight.w700, color: t.accent),
+                ),
+              ],
+            ),
           ),
         ),
       );
