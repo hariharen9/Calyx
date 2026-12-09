@@ -25,7 +25,7 @@ class SchedulerController extends Notifier<NotificationScheduler> {
   /// the scheduler (500 ms) so a burst of writes schedules once.
   void rebuild() {
     final prefsRepo = ref.read(prefsRepoProvider);
-    ref.read(schedulerProvider).requestRebuild(
+    state.requestRebuild(
           () {
             // Synchronous best effort: keep the last known items if the stream
             // has not emitted; the daily refresh catches up otherwise.
@@ -39,7 +39,7 @@ class SchedulerController extends Notifier<NotificationScheduler> {
   /// Applies a list immediately (used at startup and on resume).
   Future<void> applyNow(List<PlannedAlert> alerts) async {
     final prefs = ref.read(prefsRepoProvider).current;
-    await ref.read(schedulerProvider).apply(alerts, prefs);
+    await state.apply(alerts, prefs);
   }
 
   /// Full rebuild from the latest database snapshot (startup, resume, time-zone
@@ -47,7 +47,7 @@ class SchedulerController extends Notifier<NotificationScheduler> {
   Future<void> rebuildNow() async {
     final items = ref.read(itemsProvider).value ?? const <Item>[];
     final prefs = ref.read(prefsRepoProvider).current;
-    final alerts = ref.read(schedulerProvider).planEnabled(
+    final alerts = state.planEnabled(
           planAlerts(items, prefs, ref.read(clockProvider).now()),
         );
     await applyNow(alerts);

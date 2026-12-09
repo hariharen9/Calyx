@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,6 +51,13 @@ class _CalyxAppState extends ConsumerState<CalyxApp> with WidgetsBindingObserver
   }
 
   void _onResume() => ref.read(dayProvider.notifier).fire();
+
+  @override
+  Future<bool> didPopRoute() async {
+    final nav = navKey.currentState;
+    if (nav != null && await nav.maybePop()) return true;
+    return false;
+  }
 
   Future<RevealSnapshot?> _captureNow(Offset globalPosition) async {
     final ratio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
@@ -138,18 +146,26 @@ class _RootViewState extends State<_RootView> {
       style: CalyxText(t).body(16, color: t.text),
       child: ColoredBox(
         color: t.bg,
-        child: PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            final handled = shellKey.currentState?.handleBack() ?? false;
-            if (!handled) SystemNavigator.pop();
+        child: NotificationListener<NavigationNotification>(
+          onNotification: (notification) {
+            if (SchedulerBinding.instance.lifecycleState != AppLifecycleState.detached) {
+              SystemNavigator.setFrameworkHandlesBack(notification.canHandlePop);
+            }
+            return true;
           },
           child: Navigator(
             key: widget.navKey,
             onGenerateRoute: (settings) => PageRouteBuilder<void>(
               settings: settings,
-              pageBuilder: (context, animation, secondary) => AppShell(key: shellKey),
+              pageBuilder: (context, animation, secondary) => PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (didPop, _) {
+                  if (didPop) return;
+                  final handled = shellKey.currentState?.handleBack() ?? false;
+                  if (!handled) SystemNavigator.pop();
+                },
+                child: AppShell(key: shellKey),
+              ),
               transitionsBuilder: (context, animation, secondary, child) => child,
               transitionDuration: Duration.zero,
             ),
