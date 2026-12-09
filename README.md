@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/images/main-icon-leaf.png" width="96" alt="Calyx logo" />
+
 # Calyx
 
 **Your whole day, local-first — calendar, tasks, reminders, birthdays, countdowns, and "days since" logs behind one intelligent command bar.**

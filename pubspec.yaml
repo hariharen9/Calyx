@@ -46,6 +46,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/audio/
+    - assets/images/main-icon-leaf.png
   fonts:
     - family: Outfit
       fonts:

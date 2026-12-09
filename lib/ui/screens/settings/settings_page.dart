@@ -102,6 +102,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       padding: const EdgeInsets.fromLTRB(10, 22, 10, 10),
                       child: Column(
                         children: <Widget>[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Image.asset(
+                              'assets/images/main-icon-leaf.png',
+                              width: 52,
+                              height: 52,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
                           Text('Calyx 1.0.0', style: context.tx.aboutTitle.copyWith(color: t.text)),
                           const SizedBox(height: 2),
                           Text(
