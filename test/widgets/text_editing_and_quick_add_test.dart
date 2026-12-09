@@ -108,4 +108,56 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 500));
   });
+
+  testWidgets('QuickAddBar moves above soft keyboard when viewInsets.bottom > 0', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.view.resetViewInsets();
+    });
+    final store = FakeStore(
+      Seed(items: const [], logs: const [], entries: const [], countdowns: const []),
+      today: '2026-10-14',
+    );
+    addTearDown(store.dispose);
+    final prefs = InMemoryPrefsRepo(const Prefs(seen: true));
+    addTearDown(prefs.dispose);
+    final fixedClock = Clock.fixed(DateTime(2026, 10, 14, 14, 30, 30));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clockProvider.overrideWithValue(fixedClock),
+          itemsRepoProvider.overrideWithValue(FakeItemsRepo(store)),
+          logsRepoProvider.overrideWithValue(FakeLogsRepo(store)),
+          countdownsRepoProvider.overrideWithValue(FakeCountdownsRepo(store)),
+          prefsRepoProvider.overrideWithValue(prefs),
+          schedulerProvider.overrideWith(_NoopScheduler.new),
+        ],
+        child: const CalyxApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.text('Tasks'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final closedRect = tester.getRect(find.byType(QuickAddBar));
+
+    // Simulate soft keyboard (300 logical px).
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final openRect = tester.getRect(find.byType(QuickAddBar));
+    expect(openRect.bottom, lessThanOrEqualTo(915 - 300));
+    expect(openRect.bottom, lessThan(closedRect.bottom));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 500));
+  });
 }

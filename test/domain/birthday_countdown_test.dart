@@ -100,6 +100,11 @@ void main() {
 
     expect(find.text("Sara's birthday"), findsOneWidget);
     expect(find.text('🎂'), findsOneWidget);
+    expect(find.text('Birthday'), findsOneWidget);
+    expect(find.text('DAYS'), findsOneWidget);
+    expect(find.text('HRS'), findsOneWidget);
+    expect(find.text('All (1)'), findsOneWidget);
+    expect(find.text('Birthdays (1)'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

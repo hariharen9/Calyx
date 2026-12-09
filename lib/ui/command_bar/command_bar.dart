@@ -350,7 +350,10 @@ class _CommandBarState extends ConsumerState<CommandBar> {
                             },
                             query: q,
                             onExample: (ex) {
-                              ctl.text = ex;
+                              ctl.value = TextEditingValue(
+                                text: ex,
+                                selection: TextSelection.collapsed(offset: ex.length),
+                              );
                               setState(() => sel = 0);
                               focus.requestFocus();
                             },
@@ -385,55 +388,92 @@ class _CommandBarState extends ConsumerState<CommandBar> {
   }
 
   Widget _inputRow(CalyxTokens t, List<CmdAction> acts) {
+    final textStyle = context.tx.cmdInput.copyWith(color: t.text, height: 1.25);
     return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.hair))),
       child: Row(
         children: <Widget>[
-          CalyxIcon('spark', size: 22, color: t.accent),
-          const SizedBox(width: 10),
           Expanded(
-            child: SizedBox(
-              height: 40,
-              child: EditableText(
-                controller: ctl,
-                focusNode: focus,
-                style: context.tx.cmdInput.copyWith(color: t.text),
-                cursorColor: t.accent,
-                cursorWidth: 2,
-                backgroundCursorColor: t.muted,
-                selectionColor: t.accentSoft,
-                keyboardType: TextInputType.text,
-                textInputAction: TextInputAction.go,
-                textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) => setState(() => sel = 0),
-                onSubmitted: (_) {
-                  if (acts.isNotEmpty) acts[sel].run?.call();
-                },
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => focus.requestFocus(),
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: t.surface2,
+                  borderRadius: BorderRadius.circular(t.rMd),
+                  border: Border.all(
+                    color: focus.hasFocus ? t.accent.withValues(alpha: 0.55) : t.hair,
+                    width: 1.2,
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    CalyxIcon('spark', size: 19, color: t.accent),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Stack(
+                        alignment: Alignment.centerLeft,
+                        children: <Widget>[
+                          if (ctl.text.isEmpty)
+                            IgnorePointer(
+                              child: Text(
+                                'Ask or create anything...',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textStyle.copyWith(color: t.muted),
+                              ),
+                            ),
+                          EditableText(
+                            controller: ctl,
+                            focusNode: focus,
+                            style: textStyle,
+                            cursorColor: t.accent,
+                            cursorWidth: 2,
+                            cursorRadius: const Radius.circular(1),
+                            backgroundCursorColor: t.muted,
+                            selectionColor: t.accentSoft,
+                            maxLines: 1,
+                            keyboardType: TextInputType.text,
+                            textInputAction: TextInputAction.go,
+                            textCapitalization: TextCapitalization.sentences,
+                            onChanged: (_) => setState(() => sel = 0),
+                            onSubmitted: (_) {
+                              if (acts.isNotEmpty) acts[sel].run?.call();
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (ctl.text.isNotEmpty) ...<Widget>[
+                      const SizedBox(width: 6),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          ctl.clear();
+                          setState(() => sel = 0);
+                          focus.requestFocus();
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                          child: Text('Clear', style: context.tx.body(12.5, weight: FontWeight.w600, color: t.muted)),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
           const SizedBox(width: 8),
-          if (ctl.text.isNotEmpty) ...<Widget>[
-            GestureDetector(
-              onTap: () {
-                ctl.clear();
-                setState(() => sel = 0);
-                focus.requestFocus();
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Text('Clear', style: context.tx.body(12.5, weight: FontWeight.w600, color: t.muted)),
-              ),
-            ),
-            const SizedBox(width: 4),
-          ],
           GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: _close,
             child: Container(
-              width: 32,
-              height: 32,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(color: t.surface2, shape: BoxShape.circle),
               child: Center(child: CalyxIcon('x', size: 16, color: t.muted)),
             ),

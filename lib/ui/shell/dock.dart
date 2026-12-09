@@ -40,11 +40,11 @@ class Dock extends StatelessWidget {
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              const pad = 6.0;
+              const pad = 4.0;
               final width = (constraints.maxWidth - pad * 2) / 4;
-              final radius = t.tabsThumbRadius ?? (t.rLg - 6);
+              final radius = t.tabsThumbRadius ?? (t.rLg - 4);
               return Container(
-                height: 66,
+                height: 70,
                 decoration: BoxDecoration(
                   color: t.navBg,
                   borderRadius: BorderRadius.circular(t.rLg),
@@ -53,6 +53,7 @@ class Dock extends StatelessWidget {
                 ),
                 padding: const EdgeInsets.all(pad),
                 child: Stack(
+                  clipBehavior: Clip.none,
                   children: <Widget>[
                     AnimatedPositioned(
                       duration: const Duration(milliseconds: 500),
@@ -151,7 +152,7 @@ class _TabButtonState extends State<_TabButton> {
                 child: CalyxIcon(_icon, size: 22, color: color),
               ),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 2),
             Text(_label, style: context.tx.tabLabel.copyWith(color: color)),
           ],
         ),

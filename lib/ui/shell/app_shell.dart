@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'shell_exports.dart';
@@ -73,7 +75,11 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
     }
     if (page == null) _lastPage = null;
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final kb = MediaQuery.viewInsetsOf(context).bottom;
     final tasksTab = nav.tab == Tab.tasks;
+    final quickRaisedByKb = kb > 0 && tasksTab && page == null && nav.sheet == null && !nav.commandOpen;
+    final quickBottom = quickRaisedByKb ? kb + 10 : 92 + bottom;
+    final reduce = ref.watch(reduceMotionProvider) || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     Widget screen() {
       switch (nav.tab) {
         case Tab.home:
@@ -92,14 +98,16 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
         Positioned.fill(
           child: SingleChildScrollView(
             controller: view,
-            padding: EdgeInsets.fromLTRB(16, 4, 16, 150 + bottom * 0),
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 150 + math.max(bottom, kb)),
             child: screen(),
           ),
         ),
-        Positioned(
+        AnimatedPositioned(
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
           left: 12,
           right: 12,
-          bottom: 92 + bottom,
+          bottom: quickBottom,
           child: QuickAddBar(
             controller: quick,
             focusNode: quickFocus,
@@ -111,10 +119,10 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
           ),
         ),
         AnimatedPositioned(
-          duration: (ref.watch(reduceMotionProvider)) ? Duration.zero : const Duration(milliseconds: 350),
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 350),
           curve: Motion.spring,
           right: 21,
-          bottom: (tasksTab ? 154 : 90) + bottom,
+          bottom: (tasksTab ? (quickRaisedByKb ? kb + 72 : 154) : 90) + (quickRaisedByKb ? 0 : bottom),
           child: CommandFab(
             onTap: () => navCtl.setCommand(true),
             onHaptic: () => actions.buzz(Haptics.tapTab),
@@ -154,12 +162,12 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
               ),
             ),
           ),
-        if (nav.commandOpen) Positioned.fill(child: CommandBar(key: const ValueKey<String>('cmd'))),
+        if (nav.commandOpen) const Positioned.fill(child: CommandBar(key: ValueKey<String>('cmd'))),
         if (nav.sheet != null && page == null) Positioned.fill(child: SheetHost(route: nav.sheet)),
         if (nav.sheet != null && page != null) Positioned.fill(child: SheetHost(route: nav.sheet)),
         ToastHost(
           raised: page == null && tasksTab,
-          bottom: (page != null ? 24 : 96) + bottom,
+          bottom: (page != null ? 24 : 96) + math.max(bottom, kb),
         ),
         if (prefs != null && !prefs.seen)
           Positioned.fill(

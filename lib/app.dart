@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart' show DefaultMaterialLocalizations;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +14,7 @@ import 'state/providers.dart';
 import 'state/sync_state.dart';
 import 'ui/alarm/alarm_ring_screen.dart';
 import 'ui/shell/app_shell.dart';
+import 'ui/shell/splash_screen.dart';
 import 'ui/transitions/theme_reveal.dart';
 import 'ui/widgets/theme_card.dart';
 
@@ -32,6 +32,7 @@ class _CalyxAppState extends ConsumerState<CalyxApp> with WidgetsBindingObserver
   final GlobalKey<NavigatorState> navKey = GlobalKey<NavigatorState>();
   final GlobalKey _captureKey = GlobalKey();
   late final AppLifecycleListener lifecycle = AppLifecycleListener(onResume: _onResume);
+  bool _showSplash = true;
 
   @override
   void initState() {
@@ -93,6 +94,16 @@ class _CalyxAppState extends ConsumerState<CalyxApp> with WidgetsBindingObserver
                   child: AlarmHost(child: _RootView(navKey: navKey)),
                 ),
               ),
+              if (_showSplash)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: SplashScreen(
+                      onDone: () {
+                        if (mounted) setState(() => _showSplash = false);
+                      },
+                    ),
+                  ),
+                ),
               if (reveal != null)
                 Positioned.fill(
                   child: IgnorePointer(
