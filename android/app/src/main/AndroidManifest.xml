@@ -73,6 +73,68 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- Calyx Home Screen AppWidgets -->
+        <receiver
+            android:name=".widgets.TodoWidgetProvider"
+            android:exported="true"
+            android:label="Calyx · Live Todo">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="app.calyx.tracker.ACTION_TOGGLE_TASK" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calyx_widget_todo_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.CalendarWidgetProvider"
+            android:exported="true"
+            android:label="Calyx · Calendar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calyx_widget_calendar_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.CountdownWidgetProvider"
+            android:exported="true"
+            android:label="Calyx · Countdown">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calyx_widget_countdown_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.AgendaWidgetProvider"
+            android:exported="true"
+            android:label="Calyx · Agenda">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calyx_widget_agenda_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.QuickAddWidgetProvider"
+            android:exported="true"
+            android:label="Calyx · Quick Add">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calyx_widget_quick_add_info" />
+        </receiver>
     </application>
 
     <queries>

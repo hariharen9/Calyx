@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import app.calyx.tracker.widgets.WidgetStore
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -18,13 +19,17 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        intent?.let(::relayAlarmIntent)
+        intent?.let {
+            relayAlarmIntent(it)
+            WidgetStore.saveLaunchAction(this, it)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         relayAlarmIntent(intent)
+        WidgetStore.saveLaunchAction(this, intent)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -82,6 +87,39 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        val widgetsChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calyx.widgets")
+        widgetsChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "syncSnapshot" -> {
+                    val json = call.arguments as? String
+                    if (json != null) WidgetStore.saveSnapshot(this, json)
+                    result.success(null)
+                }
+                "consumePendingToggles" -> {
+                    result.success(WidgetStore.consumePendingToggles(this))
+                }
+                "consumeLaunchAction" -> {
+                    result.success(WidgetStore.consumeLaunchAction(this))
+                }
+                else -> result.notImplemented()
+            }
+        }
+        WidgetStore.liveActionHandler = { action, id, date ->
+            val args = mutableMapOf("action" to action)
+            if (id != null) args["id"] = id
+            if (date != null) args["date"] = date
+            runOnUiThread { widgetsChannel.invokeMethod("onWidgetAction", args) }
+        }
+        WidgetStore.liveToggleHandler = { taskId ->
+            runOnUiThread { widgetsChannel.invokeMethod("onWidgetToggle", taskId) }
+        }
+    }
+
+    override fun onDestroy() {
+        WidgetStore.liveActionHandler = null
+        WidgetStore.liveToggleHandler = null
+        super.onDestroy()
     }
 
     private fun relayAlarmIntent(intent: Intent) {

@@ -1,8 +1,11 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'shell_exports.dart';
+import 'package:calyx/data/widgets/home_widget_sync.dart';
 import 'package:calyx/state/account_providers.dart';
 import 'package:calyx/state/scheduler_providers.dart';
 
@@ -21,16 +24,81 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
   PageKind? _lastPage;
   bool _scheduledOnce = false;
   String? _zone;
+  String? _lastWidgetHash;
+  Timer? _widgetSyncTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    HomeWidgetBridge.channel.setMethodCallHandler((call) async {
+      if (!mounted) return;
+      if (call.method == 'onWidgetAction') {
+        final raw = call.arguments;
+        if (raw is Map) {
+          _handleWidgetAction(
+            raw['action']?.toString(),
+            id: raw['id']?.toString(),
+            date: raw['date']?.toString(),
+          );
+        }
+      } else if (call.method == 'onWidgetToggle') {
+        final id = call.arguments?.toString();
+        if (id != null && id.isNotEmpty) {
+          await ref.read(appActionsProvider).toggleTask(id, showToast: false);
+        }
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncFromWidgets());
+  }
+
+  Future<void> _syncFromWidgets() async {
+    if (!mounted) return;
+    final toggles = await HomeWidgetBridge.consumePendingToggles();
+    if (toggles.isNotEmpty && mounted) {
+      final actions = ref.read(appActionsProvider);
+      for (final id in toggles) {
+        await actions.toggleTask(id, showToast: false);
+      }
+    }
+    final launch = await HomeWidgetBridge.consumeLaunchAction();
+    if (launch != null && mounted) {
+      _handleWidgetAction(launch['action'], id: launch['id'], date: launch['date']);
+    }
+  }
+
+  void _handleWidgetAction(String? action, {String? id, String? date}) {
+    if (action == null || !mounted) return;
+    final actions = ref.read(appActionsProvider);
+    final navCtl = ref.read(navProvider.notifier);
+    switch (action) {
+      case 'open_command':
+        navCtl.setCommand(true);
+      case 'open_compose_task':
+        actions.compose(type: ItemType.task, date: date);
+      case 'open_compose_event':
+        actions.compose(type: ItemType.event, date: date);
+      case 'open_tab_tasks':
+        navCtl.go(Tab.tasks, force: true);
+      case 'open_tab_cal':
+        navCtl
+          ..setCalView(CalView.month)
+          ..go(Tab.cal, force: true);
+      case 'open_tab_agenda':
+        navCtl
+          ..setCalView(CalView.agenda)
+          ..go(Tab.cal, force: true);
+      case 'open_tab_until':
+        actions.goTab(Tab.track, sub: TrackTab.until);
+      case 'open_item':
+        if (id != null && id.isNotEmpty) actions.openItem(id, date: date);
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    _syncFromWidgets();
     // Rebuild on resume and whenever the device time zone changed (PLAN.md 6.5).
     final scheduler = ref.read(schedulerProvider);
     scheduler.currentZone().then((zone) {
@@ -46,6 +114,8 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
 
   @override
   void dispose() {
+    _widgetSyncTimer?.cancel();
+    HomeWidgetBridge.channel.setMethodCallHandler(null);
     WidgetsBinding.instance.removeObserver(this);
     view.dispose();
     quick.dispose();
@@ -63,9 +133,29 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
     final page = nav.page;
     // Once the database stream has emitted, plan and schedule every alert.
     final items = ref.watch(itemsProvider);
+    final countdowns = ref.watch(allCountdownsProvider);
+    final today = ref.watch(todayProvider);
     if (!_scheduledOnce && items.value != null) {
       _scheduledOnce = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(schedulerProvider.notifier).rebuildNow());
+    }
+    if (items.value != null) {
+      final snap = buildWidgetSnapshot(
+        tokens: t,
+        today: today,
+        hour: prefs?.hour ?? '24h',
+        weekStart: prefs?.week ?? 1,
+        items: items.value!,
+        countdowns: countdowns,
+      );
+      final encoded = jsonEncode(snap);
+      if (encoded != _lastWidgetHash) {
+        _lastWidgetHash = encoded;
+        _widgetSyncTimer?.cancel();
+        _widgetSyncTimer = Timer(const Duration(milliseconds: 120), () {
+          if (mounted) HomeWidgetBridge.syncSnapshot(snap);
+        });
+      }
     }
     if (page != null && _lastPage != page.kind) {
       _lastPage = page.kind;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_todo_desc">View and check off today\'s tasks right from your home screen.</string>
+    <string name="widget_calendar_desc">Live monthly calendar grid with event dots and quick add.</string>
+    <string name="widget_countdown_desc">Live countdown to your next milestone or birthday.</string>
+    <string name="widget_agenda_desc">Upcoming schedule across the next several days.</string>
+    <string name="widget_quick_add_desc">Instant command bar, + Task, and + Event launcher.</string>
+</resources>
