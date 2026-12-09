@@ -77,6 +77,8 @@ void main() {
     expect(find.text('Event'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
+    // Drift finishes closing its streams on the next event-loop turn.
+    await tester.pump(const Duration(milliseconds: 10));
   });
 
   testWidgets('the event composer still shows its own fields', (tester) async {
@@ -87,5 +89,7 @@ void main() {
     expect(find.text('Location'), findsOneWidget);
     expect(find.text('Aim to repeat every (days)'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
+    // Drift finishes closing its streams on the next event-loop turn.
+    await tester.pump(const Duration(milliseconds: 10));
   });
 }

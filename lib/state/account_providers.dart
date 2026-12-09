@@ -65,7 +65,10 @@ class AccountController extends Notifier<AccountState> {
 
   @override
   AccountState build() {
-    ref.onDispose(() => _authSub?.cancel());
+    ref.onDispose(() {
+      _authSub?.cancel();
+      _statusSub?.cancel();
+    });
     unawaited(_init());
     return const AccountState();
   }
@@ -101,17 +104,21 @@ class AccountController extends Notifier<AccountState> {
       google: isGoogle,
       syncEnabled: prefs.syncEnabled,
     );
-    _statusSub?.cancel();
+    _ensureStatusSub();
+    if (prefs.syncEnabled) unawaited(syncNow().then((_) {}));
+  }
+
+  void _ensureStatusSub() {
+    if (_statusSub != null) return;
     final engine = ref.read(syncServiceProvider);
     _statusSub = engine?.status.listen((s) => state = state.copyWith(status: s));
-    if (prefs.syncEnabled) unawaited(syncNow().then((_) {}));
   }
 
   // -- auth ----------------------------------------------------------------
 
   Future<String?> signInGoogle() async {
     final err = await auth.signInWithGoogle();
-    if (err == null) await _afterSignIn();
+    if (err == null && auth.uid != null) await _afterSignIn();
     return err;
   }
 
@@ -148,6 +155,7 @@ class AccountController extends Notifier<AccountState> {
   /// Turns sync on and runs the initial pull-then-merge. Returns whether the
   /// first sync succeeded.
   Future<bool> enableSync() async {
+    _ensureStatusSub();
     await prefsRepo.update((Prefs p) => p.copyWith(syncEnabled: true));
     state = state.copyWith(syncEnabled: true);
     // Initial merge: pull, then push (PLAN.md 6.8.2).

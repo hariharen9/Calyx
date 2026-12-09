@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart' hide JsonKey, Query;
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../../core/time/date_utils.dart';
 import '../db/app_database.dart';
@@ -98,6 +99,7 @@ class SyncService {
       _emit(SyncStatus(lastSynced: DateTime.now()));
       return true;
     } on Object catch (e) {
+      debugPrint('Sync failed: $e');
       _emit(SyncStatus(lastSynced: _current.lastSynced, error: e.toString()));
       return false;
     }
@@ -161,29 +163,45 @@ class SyncService {
 
   Future<List<SyncRecord>> _dirtyItems() async {
     final rows = await (db.select(db.items)..where((t) => t.dirty.equals(true))).get();
-    return rows
-        .map((r) => mapper.item(
-              Item(
-                id: r.id,
-                type: itemTypeFrom(r.type),
-                title: r.title,
-                date: r.date,
-                start: r.start,
-                end: r.end,
-                allDay: r.allDay,
-                k: r.k,
-                loc: r.loc,
-                notes: r.notes,
-                repeat: null,
-                pri: r.pri,
-                done: r.done,
-                subs: const <Sub>[],
-              ),
-              updatedAt: r.updatedAt,
-              deletedAt: r.deletedAt,
-              deviceId: deviceId,
-            ))
-        .toList();
+    return rows.map((r) {
+      Repeat? repeat;
+      if (r.repeatJson != null && r.repeatJson!.isNotEmpty) {
+        try {
+          repeat = Repeat.fromJson(Map<String, Object?>.from(jsonDecode(r.repeatJson!) as Map));
+        } on FormatException {
+          repeat = null;
+        }
+      }
+      List<Sub> subs;
+      try {
+        subs = (jsonDecode(r.subsJson) as List<Object?>)
+            .map((e) => Sub.fromJson(Map<String, Object?>.from(e! as Map)))
+            .toList();
+      } on FormatException {
+        subs = const <Sub>[];
+      }
+      return mapper.item(
+        Item(
+          id: r.id,
+          type: itemTypeFrom(r.type),
+          title: r.title,
+          date: r.date,
+          start: r.start,
+          end: r.end,
+          allDay: r.allDay,
+          k: r.k,
+          loc: r.loc,
+          notes: r.notes,
+          repeat: repeat,
+          pri: r.pri,
+          done: r.done,
+          subs: subs,
+        ),
+        updatedAt: r.updatedAt,
+        deletedAt: r.deletedAt,
+        deviceId: deviceId,
+      );
+    }).toList();
   }
 
   Future<List<SyncRecord>> _dirtyLogs() async {

@@ -124,7 +124,6 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
             onHaptic: () => actions.buzz(Haptics.tapTab),
           ),
         ),
-        ToastHost(raised: tasksTab, bottom: 96 + bottom),
       ],
     );
 
@@ -148,6 +147,10 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
         if (nav.commandOpen) Positioned.fill(child: CommandBar(key: const ValueKey<String>('cmd'))),
         if (nav.sheet != null && page == null) Positioned.fill(child: SheetHost(route: nav.sheet)),
         if (nav.sheet != null && page != null) Positioned.fill(child: SheetHost(route: nav.sheet)),
+        ToastHost(
+          raised: page == null && tasksTab,
+          bottom: (page != null ? 24 : 96) + bottom,
+        ),
         if (prefs != null && !prefs.seen)
           Positioned.fill(
             child: WelcomeScreen(

@@ -11,7 +11,7 @@ enum ConfirmKind { demo, import, enableSync, deleteCloud }
 
 /// Confirmation sheet for Demo data, backup import, turning sync on and
 /// deleting cloud data. Everything here uses the mock's sheet components.
-class ConfirmSheet extends ConsumerWidget {
+class ConfirmSheet extends ConsumerStatefulWidget {
   const ConfirmSheet({super.key, required this.kind, this.id, this.payload});
 
   final String kind;
@@ -32,35 +32,42 @@ class ConfirmSheet extends ConsumerWidget {
       'The backup stored in your account is removed and sync turns off. Everything on this phone stays exactly as it is.';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ConfirmSheet> createState() => _ConfirmSheetState();
+}
+
+class _ConfirmSheetState extends ConsumerState<ConfirmSheet> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
     final t = context.t;
     final actions = ref.read(appActionsProvider);
     final today = ref.watch(todayProvider);
 
     final data = <String, Object?>{};
-    final raw = payload;
+    final raw = widget.payload;
     if (raw is Map) data.addAll(Map<String, Object?>.from(raw));
 
-    final isImport = kind == 'import' || data['kind'] == 'import';
-    final isSync = kind == 'enableSync';
-    final isCloud = kind == 'deleteCloud';
+    final isImport = widget.kind == 'import' || data['kind'] == 'import';
+    final isSync = widget.kind == 'enableSync';
+    final isCloud = widget.kind == 'deleteCloud';
     final backup = data['data'] as BackupData?;
     final prefs = data['prefs'] as Prefs?;
 
     final title = isImport
-        ? importTitle
+        ? ConfirmSheet.importTitle
         : isSync
-            ? syncTitle
+            ? ConfirmSheet.syncTitle
             : isCloud
-                ? cloudTitle
-                : demoTitle;
+                ? ConfirmSheet.cloudTitle
+                : ConfirmSheet.demoTitle;
     final body = isImport
-        ? importBody
+        ? ConfirmSheet.importBody
         : isSync
-            ? syncBody
+            ? ConfirmSheet.syncBody
             : isCloud
-                ? cloudBody
-                : demoBody;
+                ? ConfirmSheet.cloudBody
+                : ConfirmSheet.demoBody;
     final confirmLabel = isImport
         ? 'Import'
         : isSync
@@ -109,33 +116,36 @@ class ConfirmSheet extends ConsumerWidget {
                       child: CalyxButton(
                         label: 'Cancel',
                         kind: BtnKind.secondary,
-                        onTap: () => ref.read(navProvider.notifier).closeSheet(),
+                        onTap: _busy ? () {} : () => ref.read(navProvider.notifier).closeSheet(),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: CalyxButton(
-                        label: confirmLabel,
-                        kind: isCloud ? BtnKind.danger : BtnKind.primary,
-                        onTap: () async {
-                          final account = ref.read(accountProvider.notifier);
-                          if (isImport) {
-                            if (backup != null && prefs != null) actions.applyImport(backup, prefs);
-                          } else if (isSync) {
-                            ref.read(navProvider.notifier).closeSheet();
-                            final ok = await account.enableSync();
-                            if (!context.mounted) return;
-                            actions.toast(ok ? 'Sync is on' : 'Could not start sync. Check your connection.');
-                          } else if (isCloud) {
-                            ref.read(navProvider.notifier).closeSheet();
-                            final ok = await account.deleteCloudData();
-                            if (!context.mounted) return;
-                            actions.toast(ok ? 'Cloud data deleted' : 'Could not delete cloud data. Try again.');
-                          } else {
-                            actions.loadDemo(today);
-                          }
-                        },
-                      ),
+                      child: _busy
+                          ? const Center(child: Padding(padding: EdgeInsets.all(12), child: CalyxSpinner(size: 20)))
+                          : CalyxButton(
+                              label: confirmLabel,
+                              kind: isCloud ? BtnKind.danger : BtnKind.primary,
+                              onTap: () async {
+                                final account = ref.read(accountProvider.notifier);
+                                final nav = ref.read(navProvider.notifier);
+                                if (isImport) {
+                                  if (backup != null && prefs != null) actions.applyImport(backup, prefs);
+                                } else if (isSync) {
+                                  setState(() => _busy = true);
+                                  final ok = await account.enableSync();
+                                  nav.closeSheet();
+                                  actions.toast(ok ? 'Sync is on' : 'Could not start sync. Check your connection.');
+                                } else if (isCloud) {
+                                  setState(() => _busy = true);
+                                  final ok = await account.deleteCloudData();
+                                  nav.closeSheet();
+                                  actions.toast(ok ? 'Cloud data deleted' : 'Could not delete cloud data. Try again.');
+                                } else {
+                                  actions.loadDemo(today);
+                                }
+                              },
+                            ),
                     ),
                   ],
                 ),

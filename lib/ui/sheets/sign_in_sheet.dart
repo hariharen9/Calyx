@@ -45,6 +45,7 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
       actions.toast(err);
       return;
     }
+    if (ref.read(authServiceProvider).uid == null) return;
     actions.finishSignIn();
   }
 
@@ -58,6 +59,7 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
       actions.toast(err);
       return;
     }
+    if (ref.read(authServiceProvider).uid == null) return;
     actions.finishSignIn();
   }
 
