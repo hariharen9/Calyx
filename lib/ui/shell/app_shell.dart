@@ -169,6 +169,7 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
               onStart: () {
                 actions.markSeen();
                 navCtl.go(Tab.home, force: true);
+                ref.read(notificationServiceProvider).ensurePermission();
               },
             ),
           ),

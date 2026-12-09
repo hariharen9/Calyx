@@ -14,6 +14,9 @@ class AnimatedTaskRow extends StatefulWidget {
     required this.leaving,
     required this.onTap,
     required this.onToggle,
+    this.onSubCheck,
+    this.showSubs = false,
+    this.onToggleSubs,
   });
 
   final Item item;
@@ -23,6 +26,9 @@ class AnimatedTaskRow extends StatefulWidget {
   final bool leaving;
   final VoidCallback onTap;
   final VoidCallback onToggle;
+  final void Function(int index)? onSubCheck;
+  final bool showSubs;
+  final VoidCallback? onToggleSubs;
 
   @override
   State<AnimatedTaskRow> createState() => _AnimatedTaskRowState();
@@ -69,6 +75,9 @@ class _AnimatedTaskRowState extends State<AnimatedTaskRow> {
       leaving: _collapsed,
       onTap: widget.onTap,
       onToggle: widget.onToggle,
+      onSubCheck: widget.onSubCheck,
+      showSubs: widget.showSubs,
+      onToggleSubs: widget.onToggleSubs,
     );
   }
 }

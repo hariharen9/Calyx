@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart'
     show
         DatePickerThemeData,
+        DefaultMaterialLocalizations,
         TextButtonThemeData,
         Theme,
         ThemeData,
@@ -84,7 +85,14 @@ class Pickers {
       initialDate: selected,
       firstDate: start,
       lastDate: end,
-      builder: (context, child) => Theme(data: theme(t), child: child!),
+      builder: (context, child) => Localizations(
+        locale: const Locale('en', 'US'),
+        delegates: const <LocalizationsDelegate<dynamic>>[
+          DefaultMaterialLocalizations.delegate,
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Theme(data: theme(t), child: child!),
+      ),
     );
     return picked == null ? null : ymd(picked);
   }
@@ -95,7 +103,14 @@ class Pickers {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: base ~/ 60, minute: base % 60),
-      builder: (context, child) => Theme(data: theme(t), child: child!),
+      builder: (context, child) => Localizations(
+        locale: const Locale('en', 'US'),
+        delegates: const <LocalizationsDelegate<dynamic>>[
+          DefaultMaterialLocalizations.delegate,
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Theme(data: theme(t), child: child!),
+      ),
     );
     if (picked == null) return null;
     return hm(picked.hour * 60 + picked.minute);
@@ -109,10 +124,19 @@ class Pickers {
 
 /// Date and time rows used by the composer, rendered as `.inp` fields.
 class DateField extends StatelessWidget {
-  const DateField({super.key, required this.label, required this.value, required this.onChanged, this.first, this.last});
+  const DateField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.display,
+    this.first,
+    this.last,
+  });
   final String label;
   final String value;
   final ValueChanged<String> onChanged;
+  final String? display;
   final String? first;
   final String? last;
 
@@ -122,7 +146,7 @@ class DateField extends StatelessWidget {
       label: label,
       child: PickerInp(
         kind: 'date',
-        value: value,
+        value: display ?? value,
         placeholder: 'Pick a date',
         onTap: () async {
           final k = await Pickers.date(context, initial: value, first: first, last: last);
@@ -134,10 +158,11 @@ class DateField extends StatelessWidget {
 }
 
 class TimeField extends StatelessWidget {
-  const TimeField({super.key, required this.label, required this.value, required this.onChanged});
+  const TimeField({super.key, required this.label, required this.value, required this.onChanged, this.display});
   final String label;
   final String value;
   final ValueChanged<String> onChanged;
+  final String? display;
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +170,7 @@ class TimeField extends StatelessWidget {
       label: label,
       child: PickerInp(
         kind: 'time',
-        value: value,
+        value: display ?? value,
         placeholder: 'Pick a time',
         onTap: () async {
           final k = await Pickers.time(context, initial: value);

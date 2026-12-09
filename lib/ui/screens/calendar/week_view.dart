@@ -68,29 +68,72 @@ class WeekView extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
           child: Row(
             children: <Widget>[
-              Expanded(child: Text(range, style: context.tx.mhead.copyWith(color: t.text))),
+              Expanded(
+                child: Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        range,
+                        style: context.tx.mhead.copyWith(color: t.text),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: selItems.isEmpty ? t.surface2 : t.accentSoft,
+                        borderRadius: BorderRadius.circular(t.rPill),
+                      ),
+                      child: Text(
+                        selItems.isEmpty
+                            ? 'Clear day'
+                            : '${selItems.length} ${selItems.length == 1 ? 'item' : 'items'}',
+                        style: context.tx.body(
+                          11.5,
+                          weight: FontWeight.w600,
+                          color: selItems.isEmpty ? t.muted : t.accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               NavChevron(icon: 'chevL', label: 'Previous week', onTap: () => slide(-1)),
               const SizedBox(width: 6),
               NavChevron(icon: 'chevR', label: 'Next week', onTap: () => slide(1)),
             ],
           ),
         ),
-        Row(
-          children: <Widget>[
-            for (var i = 0; i < 7; i++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: _WeekDay(
-                    date: addD(start, i),
-                    selected: sel,
-                    today: today,
-                    dots: dotsFor(items, ymd(addD(start, i)), t.ck, t.hi, t.md, t.lo),
-                    onTap: (k) => ref.read(navProvider.notifier).setSelected(k),
+        GestureDetector(
+          onHorizontalDragEnd: (details) {
+            final v = details.primaryVelocity ?? 0;
+            if (v < -250) {
+              slide(1);
+            } else if (v > 250) {
+              slide(-1);
+            }
+          },
+          child: Row(
+            children: <Widget>[
+              for (var i = 0; i < 7; i++)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: i < 6 ? 6 : 0),
+                    child: _WeekDay(
+                      date: addD(start, i),
+                      selected: sel,
+                      today: today,
+                      dots: dotsFor(items, ymd(addD(start, i)), t.ck, t.hi, t.md, t.lo),
+                      onTap: (k) {
+                        ref.read(navProvider.notifier).setSelected(k);
+                        actions.buzz(HapticsTap.tiny);
+                      },
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 14),
         if (allday.isNotEmpty) ...<Widget>[
@@ -106,6 +149,34 @@ class WeekView extends ConsumerWidget {
             ),
           ),
         ],
+        if (timedItems.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: GestureDetector(
+              onTap: () => actions.compose(date: sel),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: t.surface2,
+                  borderRadius: BorderRadius.circular(t.rMd),
+                  border: Border.all(color: t.hair),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    CalyxIcon('cal', size: 16, color: t.accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'No timed events · Tap any hour to schedule',
+                        style: context.tx.body(12.5, color: t.muted),
+                      ),
+                    ),
+                    CalyxIcon('plus', size: 16, color: t.accent),
+                  ],
+                ),
+              ),
+            ),
+          ),
         Container(
           decoration: BoxDecoration(
             color: t.surface,
@@ -130,27 +201,37 @@ class WeekView extends ConsumerWidget {
                             left: -52,
                             right: -12,
                             top: (h - h0) * hh,
-                            child: Container(
-                              height: 1,
-                              color: t.hair,
-                              child: Transform.translate(
-                                offset: const Offset(0, -9),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(left: 10),
-                                    child: Container(
-                                      color: t.surface,
-                                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                                      child: Text(
-                                        hour == '24h'
-                                            ? '${pad2(h)}:00'
-                                            : '${h % 12 == 0 ? 12 : h % 12}${h >= 12 ? ' pm' : ' am'}',
-                                        style: context.tx.hline,
+                            height: hh,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.translucent,
+                              onTap: () => actions.compose(date: sel),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: <Widget>[
+                                  Container(
+                                    height: 1,
+                                    color: t.hair,
+                                    child: Transform.translate(
+                                      offset: const Offset(0, -9),
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(left: 10),
+                                          child: Container(
+                                            color: t.surface,
+                                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                                            child: Text(
+                                              hour == '24h'
+                                                  ? '${pad2(h)}:00'
+                                                  : '${h % 12 == 0 ? 12 : h % 12}${h >= 12 ? ' pm' : ' am'}',
+                                              style: context.tx.hline,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
                           ),
@@ -167,25 +248,30 @@ class WeekView extends ConsumerWidget {
                               onTap: () => actions.openItem(timedItems[b.index].id, date: sel),
                             ),
                           ),
-                        if (isToday)
+                        if (isToday && nm >= h0 * 60 && nm <= h1 * 60)
                           Positioned(
-                            left: -8,
+                            left: -46,
                             right: -12,
                             top: (nm - h0 * 60) / 60 * hh,
                             child: IgnorePointer(
-                              child: Stack(
-                                clipBehavior: Clip.none,
+                              child: Row(
                                 children: <Widget>[
-                                  Container(height: 2, color: t.hi),
-                                  Positioned(
-                                    left: 0,
-                                    top: -4,
-                                    child: Container(
-                                      width: 10,
-                                      height: 10,
-                                      decoration: BoxDecoration(color: t.hi, shape: BoxShape.circle),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: t.hi,
+                                      borderRadius: BorderRadius.circular(t.rPill),
+                                    ),
+                                    child: Text(
+                                      fmtTime(hm(nm.round()), hour),
+                                      style: context.tx.body(
+                                        10,
+                                        weight: FontWeight.w700,
+                                        color: t.onAccent,
+                                      ),
                                     ),
                                   ),
+                                  Expanded(child: Container(height: 2, color: t.hi)),
                                 ],
                               ),
                             ),
@@ -224,15 +310,17 @@ class _WeekDay extends StatelessWidget {
     final k = ymd(date);
     final isSel = k == selected;
     final isToday = k == today;
-    final fg = isSel ? t.onAccent : t.text;
+    final fg = isSel ? t.onAccent : (isToday ? t.accent : t.text);
     return GestureDetector(
       onTap: () => onTap(k),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 280),
         decoration: BoxDecoration(
-          color: isSel ? t.accent : t.surface,
+          color: isSel ? t.accent : (isToday ? t.accentSoft : t.surface),
           borderRadius: BorderRadius.circular(t.wdRadius ?? t.rMd),
-          border: t.bw > 0 ? Border.all(color: t.line, width: t.bw) : null,
+          border: (isToday && !isSel)
+              ? Border.all(color: t.accent, width: 1.5)
+              : (t.bw > 0 ? Border.all(color: t.line, width: t.bw) : null),
         ),
         padding: const EdgeInsets.only(top: 8, bottom: 7),
         child: Column(
@@ -243,9 +331,9 @@ class _WeekDay extends StatelessWidget {
             ),
             Text('${date.day}', style: context.tx.wdBig.copyWith(color: fg)),
             Padding(
-              padding: const EdgeInsets.only(top: 1),
+              padding: const EdgeInsets.only(top: 2),
               child: SizedBox(
-                height: 6,
+                height: 8,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
@@ -326,24 +414,25 @@ class _BlockOverlay extends StatelessWidget {
         return Row(
           children: <Widget>[
             SizedBox(width: w * block.col / block.n + 2),
-            Container(
-              width: w / block.n - 4,
-              constraints: BoxConstraints(minHeight: height, maxHeight: height),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(t.rSm + 2),
-                border: t.id == 'editorial'
-                    ? Border(
-                        left: BorderSide(color: c, width: 6),
-                        top: BorderSide(color: c, width: 2),
-                        right: BorderSide(color: c, width: 2),
-                        bottom: BorderSide(color: c, width: 2),
-                      )
-                    : Border(left: BorderSide(color: c, width: 4)),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: GestureDetector(
-                onTap: onTap,
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: Container(
+                width: w / block.n - 4,
+                constraints: BoxConstraints(minHeight: height, maxHeight: height),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(t.rSm + 2),
+                  border: t.id == 'editorial'
+                      ? Border(
+                          left: BorderSide(color: c, width: 6),
+                          top: BorderSide(color: c, width: 2),
+                          right: BorderSide(color: c, width: 2),
+                          bottom: BorderSide(color: c, width: 2),
+                        )
+                      : Border(left: BorderSide(color: c, width: 4)),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 child: ClipRect(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,6 +445,13 @@ class _BlockOverlay extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.tx.evbSub,
+                        ),
+                      if (height > 64 && (item.loc?.isNotEmpty ?? false))
+                        Text(
+                          item.loc!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.tx.body(11, color: t.muted),
                         ),
                     ],
                   ),

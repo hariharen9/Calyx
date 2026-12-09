@@ -120,6 +120,7 @@ ParsedNL parseNL(String raw, DateTime now) {
   String? start;
   String? end;
   int? durationMin;
+  bool hasRelativeOffset = false;
 
   String mdKey(int mo, int day) {
     final y = now.year;
@@ -134,8 +135,8 @@ ParsedNL parseNL(String raw, DateTime now) {
 
   // 1. Explicit type prefixes.
   c.eat(r'^\s*(task|todo|to-do)\b[:\s]*', (_) => type = ItemType.task) ||
-      c.eat(r'^\s*(remind me to|remind me|reminder|remind)\b[:\s]*', (_) => type = ItemType.reminder) ||
-      c.eat(r'^\s*(countdown to|countdown|count down to)\b[:\s]*', (_) {
+      c.eat(r'^\s*(remind me to|remind me|reminder|remind|remember to)\b[:\s]*', (_) => type = ItemType.reminder) ||
+      c.eat(r'^\s*(countdown to|countdown|count down to|days until|days till|days left until)\b[:\s]*', (_) {
         type = null;
         isCountdown = true;
       }) ||
@@ -234,6 +235,7 @@ ParsedNL parseNL(String raw, DateTime now) {
     }
     date = dd;
     start = hm(tot);
+    hasRelativeOffset = true;
   }) ||
       c.eat(r'\bin\s+(\d+)\s*h(?:ours?|rs?)?\s+(\d+)\s*m(?:ins?|inutes?)?\b', (m) {
         final mins = int.parse(m[1]!) * 60 + int.parse(m[2]!);
@@ -245,6 +247,7 @@ ParsedNL parseNL(String raw, DateTime now) {
         }
         date = dd;
         start = hm(tot);
+        hasRelativeOffset = true;
       }) ||
       c.eat(r'\bin\s+(\d+(?:\.\d+)?)\s*(m|min|mins|minutes?|h|hr|hrs|hours?)\b', (m) {
         final n = double.parse(m[1]!);
@@ -257,6 +260,7 @@ ParsedNL parseNL(String raw, DateTime now) {
         }
         date = dd;
         start = hm(tot);
+        hasRelativeOffset = true;
       });
 
   c.eat(r'\bfor\s+(\d+)\s*h(?:ours?|rs?)?\s+(\d+)\s*m(?:ins?|inutes?)?\b', (m) {
@@ -390,8 +394,26 @@ ParsedNL parseNL(String raw, DateTime now) {
   }
   final title = ti.isNotEmpty ? ti[0].toUpperCase() + ti.substring(1) : '';
   final hasT = start != null;
-  if (!isCountdown) {
-    type ??= (hasT || allDay || durationMin != null || loc != null) ? ItemType.event : ItemType.task;
+  if (!isCountdown && type == null) {
+    final hasBirthdayWord = RegExp(r'\b(birthday|bday|b-day)\b', caseSensitive: false).hasMatch(title);
+    final hasEventWord = RegExp(
+      r'\b(meeting|sync|standup|appointment|appt|interview|flight|train|dinner|lunch|breakfast|brunch|coffee|party|concert|wedding|class|lecture|workshop|conference|checkup|session|demo|visit)\b',
+      caseSensitive: false,
+    ).hasMatch(title);
+    final startsWithTaskVerb = RegExp(
+      r'^(book|schedule|plan|prepare|cancel|reschedule|confirm|buy|pay|fix|clean|finish|submit|send|email|write|order|renew)\b',
+      caseSensitive: false,
+    ).hasMatch(title);
+
+    if (hasBirthdayWord && !hasT && durationMin == null) {
+      type = ItemType.birthday;
+    } else if (hasRelativeOffset && durationMin == null && loc == null && pri == null) {
+      type = ItemType.reminder;
+    } else if (hasT || allDay || durationMin != null || loc != null || (hasEventWord && !startsWithTaskVerb && pri == null)) {
+      type = ItemType.event;
+    } else {
+      type = ItemType.task;
+    }
   }
 
   if (isCountdown) {

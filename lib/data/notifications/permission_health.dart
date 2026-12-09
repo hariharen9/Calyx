@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 /// One row of the Notification Health sheet.
@@ -63,33 +64,63 @@ class PermissionHealth {
   Future<bool> allGood() async => (await check()).every((c) => c.ok);
 }
 
-/// Thin wrapper over `permission_handler` so it can be faked in tests.
+/// Thin wrapper over `permission_handler` and `calyx.permissions` so it can
+/// be faked in tests.
 class PermissionHandler {
   const PermissionHandler();
 
+  static const MethodChannel _channel = MethodChannel('calyx.permissions');
+
   Future<bool> get notifications async => (await Permission.notification.status).isGranted;
 
-  Future<bool> get exactAlarms async => (await Permission.scheduleExactAlarm.status).isGranted;
+  Future<bool> get exactAlarms async {
+    try {
+      return await _channel.invokeMethod<bool>('canScheduleExactAlarms') ?? true;
+    } on MissingPluginException {
+      return (await Permission.scheduleExactAlarm.status).isGranted;
+    } on PlatformException {
+      return (await Permission.scheduleExactAlarm.status).isGranted;
+    }
+  }
 
-  Future<bool> get fullScreen async => (await Permission.systemAlertWindow.status).isGranted;
+  Future<bool> get fullScreen async {
+    try {
+      return await _channel.invokeMethod<bool>('canUseFullScreenIntent') ?? true;
+    } on MissingPluginException {
+      return true;
+    } on PlatformException {
+      return true;
+    }
+  }
 
   Future<bool> get ignoreBattery async => (await Permission.ignoreBatteryOptimizations.status).isGranted;
 
   Future<bool> requestNotifications() async => (await Permission.notification.request()).isGranted;
 
   Future<void> openNotificationSettings() async {
-    await openAppSettings();
+    final status = await Permission.notification.request();
+    if (!status.isGranted) await openAppSettings();
   }
 
   Future<void> openExactAlarmSettings() async {
-    await openAppSettings();
+    try {
+      await _channel.invokeMethod<void>('openExactAlarms');
+    } on Object {
+      final status = await Permission.scheduleExactAlarm.request();
+      if (!status.isGranted) await openAppSettings();
+    }
   }
 
   Future<void> openFullScreenSettings() async {
-    await openAppSettings();
+    try {
+      await _channel.invokeMethod<void>('openFullScreenIntent');
+    } on Object {
+      await openAppSettings();
+    }
   }
 
   Future<void> openBatterySettings() async {
-    await openAppSettings();
+    final status = await Permission.ignoreBatteryOptimizations.request();
+    if (!status.isGranted) await openAppSettings();
   }
 }

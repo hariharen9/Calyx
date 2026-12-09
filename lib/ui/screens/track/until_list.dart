@@ -12,7 +12,7 @@ class UntilList extends ConsumerWidget {
     final actions = ref.read(appActionsProvider);
     final today = ref.watch(todayProvider);
     final now = ref.watch(clockTickProvider).value ?? ref.watch(clockProvider).now();
-    final list = countdownsOrEmpty(ref.watch(countdownsProvider)).toList()
+    final list = ref.watch(allCountdownsProvider).toList()
       ..sort((a, b) => a.date.compareTo(b.date));
     if (list.isEmpty) {
       return SurfaceCard(
@@ -44,7 +44,14 @@ class UntilList extends ConsumerWidget {
                 today: today,
                 now: now,
                 big: list[i].id == firstFuture,
-                onTap: () => actions.openCountdown(list[i].id),
+                onTap: () {
+                  final id = list[i].id;
+                  if (id.startsWith(birthdayCountdownPrefix)) {
+                    actions.openItem(id.substring(birthdayCountdownPrefix.length), date: list[i].date);
+                  } else {
+                    actions.openCountdown(id);
+                  }
+                },
               ),
             ),
           ),

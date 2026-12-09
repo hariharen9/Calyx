@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -53,6 +54,7 @@ class NotificationScheduler {
     _busy = true;
     try {
       await notifications.init();
+      if (alerts.isNotEmpty) await notifications.ensurePermission();
       await notifications.schedule(alerts, prefs);
       await alarms.schedule(alerts);
     } on MissingPluginException {
@@ -98,6 +100,7 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin;
   final Clock _clock;
   bool _ready = false;
+  bool _askedPermission = false;
   String _zone = 'UTC';
   void Function(String payload)? onTap;
 
@@ -159,7 +162,27 @@ class NotificationService {
   Future<bool> requestPermission() async {
     final a = android;
     if (a == null) return true;
-    return await a.requestNotificationsPermission() ?? true;
+    try {
+      return await a.requestNotificationsPermission() ?? true;
+    } on MissingPluginException {
+      return true;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Requests notification permission once per session if notifications are not
+  /// enabled yet (Android 13+ requires runtime POST_NOTIFICATIONS).
+  Future<void> ensurePermission() async {
+    if (_askedPermission) return;
+    _askedPermission = true;
+    try {
+      if (!await areEnabled()) {
+        await requestPermission();
+      }
+    } on MissingPluginException {
+      // No platform side in tests.
+    }
   }
 
   Future<bool> areEnabled() async => await android?.areNotificationsEnabled() ?? true;
@@ -177,17 +200,20 @@ class NotificationService {
     } on MissingPluginException {
       return;
     }
+    final exact = await canScheduleExact();
     for (final alert in alerts) {
       if (alert.loud) continue;
       try {
-        await _scheduleOne(alert);
+        await _scheduleOne(alert, exact: exact);
       } on MissingPluginException {
         return;
+      } on PlatformException catch (e) {
+        debugPrint('Failed to schedule notification ${alert.id}: $e');
       }
     }
   }
 
-  Future<void> _scheduleOne(PlannedAlert alert) async {
+  Future<void> _scheduleOne(PlannedAlert alert, {required bool exact}) async {
     final channel = switch (alert.kind) {
       'reminder' => Channels.reminders,
       'event' => Channels.events,
@@ -213,7 +239,7 @@ class NotificationService {
       body: alert.body,
       scheduledDate: tz.TZDateTime.from(alert.when, tz.local),
       notificationDetails: details,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
       payload: alert.payload,
     );
   }

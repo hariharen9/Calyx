@@ -18,7 +18,7 @@ class SinceGrid extends ConsumerWidget {
         child: EmptyBox(
           icon: 'track',
           message: 'Track anything you repeat, like haircuts or oil changes. Tap New log to start.',
-          footer: AddButton(label: 'New log', icon: 'plus', onTap: () => actions.compose()),
+          footer: AddButton(label: 'New log', icon: 'plus', onTap: actions.newLog),
         ),
       );
     }
@@ -32,7 +32,7 @@ class SinceGrid extends ConsumerWidget {
             index: i + 2,
             child: SizedBox(width: width, child: LogCard(entry: logs[i])),
           ),
-        DashedAddCard(width: width, height: 176, onTap: () => actions.compose()),
+        DashedAddCard(width: width, height: 176, onTap: actions.newLog),
       ],
     );
   }

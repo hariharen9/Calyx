@@ -15,27 +15,35 @@ class TasksScreen extends ConsumerStatefulWidget {
 }
 
 class _TasksScreenState extends ConsumerState<TasksScreen> {
-  final Map<String, TaskTab> _lastSeen = <String, TaskTab>{};
+  final Set<String> _completing = <String>{};
   final Set<String> _leaving = <String>{};
-
-  TaskTab _groupOf(Item t, String today) {
-    if (t.done) return TaskTab.done;
-    if (t.date == null) return TaskTab.anytime;
-    return t.date!.compareTo(today) <= 0 ? TaskTab.today : TaskTab.upcoming;
-  }
+  final Set<String> _toggledSubs = <String>{};
 
   Future<void> _toggle(Item t, TaskTab tab) async {
     final actions = ref.read(appActionsProvider);
-    final leaving = tab != TaskTab.done ? TaskTab.done : TaskTab.today;
-    if (tab == TaskTab.done || tab == TaskTab.today || tab == TaskTab.upcoming || tab == TaskTab.anytime) {
-      if (!t.done && leaving == TaskTab.done) {
-        setState(() => _leaving.add(t.id));
-        await Future<void>.delayed(
-          ref.read(reduceMotionProvider) ? Duration.zero : Duration(milliseconds: 380),
-          () {},
-        );
-        if (mounted) setState(() => _leaving.remove(t.id));
+    final reduce = ref.read(reduceMotionProvider);
+    if (!t.done && tab != TaskTab.done) {
+      if (_completing.contains(t.id) || _leaving.contains(t.id)) return;
+      // Show checked + strikethrough state briefly, then collapse smoothly before moving to Done.
+      setState(() => _completing.add(t.id));
+      await Future<void>.delayed(
+        reduce ? Duration.zero : const Duration(milliseconds: 260),
+        () {},
+      );
+      if (!mounted) return;
+      setState(() => _leaving.add(t.id));
+      await Future<void>.delayed(
+        reduce ? Duration.zero : const Duration(milliseconds: 300),
+        () {},
+      );
+      await actions.toggleTask(t.id);
+      if (mounted) {
+        setState(() {
+          _completing.remove(t.id);
+          _leaving.remove(t.id);
+        });
       }
+      return;
     }
     await actions.toggleTask(t.id);
   }
@@ -49,7 +57,10 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final today = ref.watch(todayProvider);
     final nav = ref.watch(navProvider);
     final compact = context.compactDensity;
-    final open = items.where((i) => i.type == ItemType.task && !i.done).length;
+    final allTasks = items.where((i) => i.type == ItemType.task).toList();
+    final open = allTasks.where((i) => !i.done).length;
+    final doneCount = allTasks.length - open;
+    final doneRatio = allTasks.isEmpty ? 0.0 : (doneCount / allTasks.length).clamp(0.0, 1.0);
     final g = groups;
     Widget stg(int i, Widget child) => Staggered(
           key: ValueKey<String>('tasks-${widget.navSeq}-$i'),
@@ -57,34 +68,44 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           child: child,
         );
 
-    // Tasks moved between groups exit with the 0.38 s collapse.
-    final leavingNow = <String>{};
-    for (final it in items.where((i) => i.type == ItemType.task)) {
-      final prev = _lastSeen[it.id];
-      final now = _groupOf(it, today);
-      if (prev != null && prev != now) leavingNow.add(it.id);
-      _lastSeen[it.id] = now;
+    Widget row(Item it) {
+      final visualItem = _completing.contains(it.id) ? it.copyWith(done: true) : it;
+      // Open tasks show subtasks expanded by default; done tasks default collapsed.
+      final defaultOpen = !visualItem.done;
+      final showSubs = _toggledSubs.contains(it.id) ? !defaultOpen : defaultOpen;
+      return AnimatedTaskRow(
+        key: ValueKey<String>('task-${it.id}'),
+        item: visualItem,
+        today: today,
+        compact: compact,
+        showTopBorder: false,
+        leaving: _leaving.contains(it.id),
+        showSubs: showSubs,
+        onSubCheck: (idx) => actions.toggleSub(it.id, idx),
+        onToggleSubs: it.subs.isEmpty
+            ? null
+            : () => setState(() {
+                  if (_toggledSubs.contains(it.id)) {
+                    _toggledSubs.remove(it.id);
+                  } else {
+                    _toggledSubs.add(it.id);
+                  }
+                }),
+        onTap: () => actions.openItem(it.id),
+        onToggle: () => _toggle(it, nav.taskTab),
+      );
     }
-
-    Widget row(Item it, {required bool showTop}) => AnimatedTaskRow(
-          key: ValueKey<String>('task-${it.id}'),
-          item: it,
-          today: today,
-          compact: compact,
-          showTopBorder: showTop,
-          leaving: _leaving.contains(it.id) || leavingNow.contains(it.id),
-          onTap: () => actions.openItem(it.id),
-          onToggle: () => _toggle(it, nav.taskTab),
-        );
 
     Widget card(List<Item> list, {required String emptyIcon, required String emptyMessage}) {
       if (list.isEmpty) return SurfaceCard(child: EmptyBox(icon: emptyIcon, message: emptyMessage));
-      return SurfaceCard(
-        child: Column(
-          children: <Widget>[
-            for (var i = 0; i < list.length; i++) row(list[i], showTop: i > 0),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (var i = 0; i < list.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(height: 10),
+            SurfaceCard(child: row(list[i])),
           ],
-        ),
+        ],
       );
     }
 
@@ -143,26 +164,72 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
         stg(
           0,
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                CountUp(value: open, style: context.tx.theadBig.copyWith(color: t.text)),
-                const SizedBox(width: 14),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text('open tasks', style: context.tx.theadP.copyWith(color: t.text)),
-                      Text(
-                        '${g?.today.length ?? 0} due today or overdue',
-                        style: context.tx.theadSmall,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    CountUp(value: open, style: context.tx.theadBig.copyWith(color: t.text)),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text('open tasks', style: context.tx.theadP.copyWith(color: t.text)),
+                            Text(
+                              '${g?.today.length ?? 0} due today or overdue',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.tx.theadSmall,
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                    if (allTasks.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: t.accentSoft,
+                            borderRadius: BorderRadius.circular(t.rPill),
+                          ),
+                          child: Text(
+                            '$doneCount/${allTasks.length} done',
+                            style: context.tx.body(11.5, weight: FontWeight.w600, color: t.accent),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
+                if (allTasks.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 5,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: t.surface2,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: doneRatio,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: t.accent,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -181,7 +248,26 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             onChanged: (v) => ref.read(navProvider.notifier).setTaskTab(TaskTab.values.firstWhere((x) => x.name == v)),
           ),
         ),
-        stg(2, body),
+        stg(
+          2,
+          () {
+            final reduce = ref.read(reduceMotionProvider) || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+            return TweenAnimationBuilder<double>(
+              key: ValueKey<TaskTab>(nav.taskTab),
+              tween: Tween<double>(begin: reduce ? 1.0 : 0.0, end: 1.0),
+              duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              builder: (context, v, child) => Opacity(
+                opacity: v,
+                child: Transform.translate(
+                  offset: Offset(0, (1 - v) * 8),
+                  child: child,
+                ),
+              ),
+              child: body,
+            );
+          }(),
+        ),
       ],
     );
   }

@@ -112,6 +112,43 @@ void main() {
       expect(rel.start, '16:01');
       expect(rel.title, 'Call mom');
     });
+
+    test('infers inline birthdays, reminders, events, tasks, and countdowns naturally', () {
+      final mom = parseNL("Mom's birthday dec 20", now);
+      expect(mom.type, ItemType.birthday);
+      expect(mom.title, "Mom's birthday");
+      expect(mom.date, '2026-12-20');
+      expect(mom.allDay, isTrue);
+      expect(mom.repeat, kRepeatPresets['yearly']);
+
+      final dad = parseNL("Dad's bday 14 feb", now);
+      expect(dad.type, ItemType.birthday);
+      expect(dad.date, '2027-02-14');
+
+      final party = parseNL("Alex's birthday dinner 7pm", now);
+      expect(party.type, ItemType.event);
+      expect(party.start, '19:00');
+
+      final stretch = parseNL('stretch in 20m', now);
+      expect(stretch.type, ItemType.reminder);
+      expect(stretch.start, '14:51');
+
+      final rem = parseNL('remember to take vitamins', now);
+      expect(rem.type, ItemType.reminder);
+      expect(rem.title, 'Take vitamins');
+
+      final mtg = parseNL('team meeting friday', now);
+      expect(mtg.type, ItemType.event);
+      expect(mtg.date, '2026-10-16');
+
+      final book = parseNL('book dentist appointment friday', now);
+      expect(book.type, ItemType.task);
+
+      final cd = parseNL('days until Japan trip dec 25', now);
+      expect(cd.isCountdown, isTrue);
+      expect(cd.title, 'Japan trip');
+      expect(cd.date, '2026-12-25');
+    });
   });
 
   group('tryMath vectors', () {

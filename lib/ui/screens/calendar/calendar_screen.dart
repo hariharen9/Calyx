@@ -8,34 +8,28 @@ import '../screen_exports.dart';
 /// The Calendar tab: `.top` header, the Month/Week/Agenda segmented control
 /// (the content swaps 190 ms after the tap) and the active view.
 
-class CalendarScreen extends ConsumerStatefulWidget {
+class CalendarScreen extends ConsumerWidget {
   const CalendarScreen({super.key, required this.navSeq});
 
   final int navSeq;
 
   @override
-  ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
-}
-
-class _CalendarScreenState extends ConsumerState<CalendarScreen> {
-  late CalView _shown = ref.read(navProvider).calView;
-  int _swap = 0;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final nav = ref.watch(navProvider);
     final actions = ref.read(appActionsProvider);
     final today = ref.watch(todayProvider);
     final sel = nav.selected ?? today;
     final weekStart = ref.watch(prefsProvider).value?.week ?? 1;
-    final sub = switch (_shown) {
+    final view = nav.calView;
+    final reduce = ref.watch(reduceMotionProvider) || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    final sub = switch (view) {
       CalView.month => '${kMonths[pd(sel).month - 1]} ${pd(sel).year}',
       CalView.week => 'Week of ${longDate(addKey(sel, -((pd(sel).weekday % 7 - weekStart) + 7) % 7))}',
       CalView.agenda => 'Next few weeks',
     };
 
     Widget stg(int i, Widget child) => Staggered(
-          key: ValueKey<String>('cal-${widget.navSeq}-$_swap-$i'),
+          key: ValueKey<String>('cal-$navSeq-$i'),
           index: i,
           child: child,
         );
@@ -75,27 +69,32 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               SegOption('week', 'Week'),
               SegOption('agenda', 'Agenda'),
             ],
-            value: nav.calView.name,
+            value: view.name,
             onHaptic: () => actions.buzz(Haptics.tapSmall),
             onChanged: (v) {
-              final view = CalView.values.firstWhere((x) => x.name == v);
-              ref.read(navProvider.notifier).setCalView(view);
-              final reduce = ref.read(reduceMotionProvider) || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
-              Future<void>.delayed(reduce ? Duration.zero : Motion.segSwap, () {
-                if (!mounted) return;
-                setState(() {
-                  _shown = view;
-                  _swap++;
-                });
-              });
+              final next = CalView.values.firstWhere((x) => x.name == v);
+              ref.read(navProvider.notifier).setCalView(next);
             },
           ),
         ),
-        switch (_shown) {
-          CalView.month => MonthView(key: ValueKey<String>('month-$_swap-${widget.navSeq}'), navSeq: widget.navSeq),
-          CalView.week => WeekView(key: ValueKey<String>('week-$_swap-${widget.navSeq}'), navSeq: widget.navSeq),
-          CalView.agenda => AgendaView(key: ValueKey<String>('agenda-$_swap-${widget.navSeq}'), navSeq: widget.navSeq),
-        },
+        TweenAnimationBuilder<double>(
+          key: ValueKey<CalView>(view),
+          tween: Tween<double>(begin: reduce ? 1.0 : 0.0, end: 1.0),
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          builder: (context, v, child) => Opacity(
+            opacity: v,
+            child: Transform.translate(
+              offset: Offset(0, (1 - v) * 8),
+              child: child,
+            ),
+          ),
+          child: switch (view) {
+            CalView.month => MonthView(key: const ValueKey<String>('cal-month'), navSeq: navSeq),
+            CalView.week => WeekView(key: const ValueKey<String>('cal-week'), navSeq: navSeq),
+            CalView.agenda => AgendaView(key: const ValueKey<String>('cal-agenda'), navSeq: navSeq),
+          },
+        ),
       ],
     );
   }

@@ -231,6 +231,7 @@ class TaskRowView extends StatelessWidget {
     this.showTopBorder = true,
     this.onSubCheck,
     this.showSubs = false,
+    this.onToggleSubs,
   });
 
   final Item item;
@@ -242,6 +243,7 @@ class TaskRowView extends StatelessWidget {
   final bool showTopBorder;
   final void Function(int index)? onSubCheck;
   final bool showSubs;
+  final VoidCallback? onToggleSubs;
 
   @override
   Widget build(BuildContext context) {
@@ -276,73 +278,102 @@ class TaskRowView extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: showTopBorder ? Border(top: BorderSide(color: t.hair)) : null,
                 ),
-                padding: EdgeInsets.symmetric(horizontal: t.pad, vertical: compact ? 8 : 12),
+                padding: EdgeInsets.symmetric(horizontal: t.pad, vertical: compact ? 10 : 14),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Padding(
-                          padding: const EdgeInsets.only(top: 1),
-                          child: CheckBox(checked: item.done, onTap: onToggle),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: onTap,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                ttl,
-                                const SizedBox(height: 5),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 4,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: <Widget>[
-                                    if (dueText != null)
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: <Widget>[
-                                          CalyxIcon('clock', size: 13, color: over ? t.hi : t.muted),
-                                          const SizedBox(width: 2),
-                                          Text(
-                                            dueText,
-                                            style: context.tx.meta.copyWith(color: over ? t.hi : t.muted),
-                                          ),
-                                        ],
-                                      ),
-                                    _PriorityPill(label: priLabel, color: priColor),
-                                    if (subs.isNotEmpty)
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: <Widget>[
-                                          CalyxIcon('tasks', size: 13, color: t.muted),
-                                          const SizedBox(width: 2),
-                                          Text('$sd/${subs.length}', style: context.tx.meta),
-                                        ],
-                                      ),
-                                  ],
-                                ),
-                              ],
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Container(
+                            width: 3.5,
+                            margin: const EdgeInsets.only(right: 10, top: 2, bottom: 2),
+                            decoration: BoxDecoration(
+                              color: item.done ? priColor.withValues(alpha: 0.3) : priColor,
+                              borderRadius: BorderRadius.circular(2),
                             ),
                           ),
-                        ),
-                      ],
+                          Align(
+                            alignment: Alignment.topCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 1),
+                              child: CheckBox(checked: item.done, onTap: onToggle),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: onTap,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  ttl,
+                                  const SizedBox(height: 6),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: <Widget>[
+                                      if (dueText != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: over ? CalyxTokens.mixTransparent(t.hi, 14) : t.surface2,
+                                            borderRadius: BorderRadius.circular(t.rPill),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              CalyxIcon('clock', size: 12, color: over ? t.hi : t.muted),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                dueText,
+                                                style: context.tx.meta.copyWith(
+                                                  color: over ? t.hi : t.muted,
+                                                  fontWeight: over ? FontWeight.w600 : null,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      _PriorityPill(label: priLabel, color: priColor),
+                                      if (subs.isNotEmpty)
+                                        _SubProgressPill(
+                                          done: sd,
+                                          total: subs.length,
+                                          expanded: showSubs,
+                                          onTap: onToggleSubs,
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     if (showSubs && subs.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 38, top: 6),
+                      Container(
+                        margin: const EdgeInsets.only(left: 14, top: 10),
+                        decoration: BoxDecoration(
+                          color: t.surface2,
+                          borderRadius: BorderRadius.circular(t.rMd),
+                          border: Border.all(color: t.hair),
+                        ),
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            for (var i = 0; i < subs.length; i++)
+                            for (var i = 0; i < subs.length; i++) ...<Widget>[
+                              if (i > 0) Container(height: 1, color: t.hair),
                               _SubRow(
                                 sub: subs[i],
                                 onTap: onSubCheck == null ? null : () => onSubCheck!(i),
                               ),
+                            ],
                           ],
                         ),
                       ),
@@ -374,6 +405,74 @@ class _PriorityPill extends StatelessWidget {
   }
 }
 
+class _SubProgressPill extends StatelessWidget {
+  const _SubProgressPill({
+    required this.done,
+    required this.total,
+    required this.expanded,
+    this.onTap,
+  });
+
+  final int done;
+  final int total;
+  final bool expanded;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final ratio = total == 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
+    final allDone = total > 0 && done == total;
+    final fg = allDone ? t.accent : t.muted;
+    final pill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: allDone ? t.accentSoft : t.surface2,
+        borderRadius: BorderRadius.circular(t.rPill),
+        border: Border.all(color: allDone ? t.accent.withValues(alpha: 0.35) : t.hair),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            '$done/$total',
+            style: context.tx.meta.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 6),
+          SizedBox(
+            width: 24,
+            height: 4,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: t.hair,
+                borderRadius: BorderRadius.circular(2),
+              ),
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: ratio,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: t.accent,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (onTap != null) ...<Widget>[
+            const SizedBox(width: 4),
+            CalyxIcon(expanded ? 'chevD' : 'chevR', size: 11, color: fg),
+          ],
+        ],
+      ),
+    );
+    return onTap == null ? pill : GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: pill);
+  }
+}
+
 class _SubRow extends StatelessWidget {
   const _SubRow({required this.sub, this.onTap});
   final Sub sub;
@@ -386,18 +485,20 @@ class _SubRow extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Row(
           children: <Widget>[
             CheckBox(checked: sub.d, size: 20, onTap: onTap ?? () {}),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 sub.t,
                 style: context.tx.taskTitle.copyWith(
-                  fontSize: 14,
+                  fontSize: 13.5,
+                  fontWeight: sub.d ? FontWeight.w400 : FontWeight.w500,
                   color: sub.d ? t.muted : t.text,
-                  decoration: sub.d ? TextDecoration.lineThrough : null,
+                  decoration: sub.d ? TextDecoration.lineThrough : TextDecoration.none,
+                  decorationColor: t.muted,
                 ),
               ),
             ),

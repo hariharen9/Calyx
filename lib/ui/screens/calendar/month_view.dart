@@ -27,7 +27,7 @@ class MonthView extends ConsumerWidget {
     final month = nav.calMonth ?? now.month;
     final selected = nav.selected ?? today;
     final compact = context.compactDensity;
-    final cellHeight = compact ? 48.0 : 54.0;
+    final cellHeight = compact ? 52.0 : 58.0;
     final first = DateTime(year, month, 1);
     final off = (first.weekday % 7 - weekStart + 7) % 7;
     final start = addD(first, -off);
@@ -42,15 +42,47 @@ class MonthView extends ConsumerWidget {
       actions.buzz(HapticsTap.tiny);
     }
 
+    // Count active items falling in the visible month for a quick summary pill.
+    final monthPrefix = '$year-${month.toString().padLeft(2, '0')}';
+    final monthCount = items.where((it) => it.date?.startsWith(monthPrefix) ?? false).length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
           child: Row(
             children: <Widget>[
               Expanded(
-                child: Text('${kMonths[month - 1]} $year', style: context.tx.mhead.copyWith(color: t.text)),
+                child: Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        '${kMonths[month - 1]} $year',
+                        style: context.tx.mhead.copyWith(color: t.text),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (monthCount > 0) ...<Widget>[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: t.accentSoft,
+                          borderRadius: BorderRadius.circular(t.rPill),
+                        ),
+                        child: Text(
+                          '$monthCount',
+                          style: context.tx.body(
+                            11.5,
+                            weight: FontWeight.w600,
+                            color: t.accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               NavChevron(icon: 'chevL', label: 'Previous month', onTap: () => shift(-1)),
               const SizedBox(width: 6),
@@ -58,45 +90,76 @@ class MonthView extends ConsumerWidget {
             ],
           ),
         ),
-        Row(
-          children: <Widget>[
-            for (var i = 0; i < 7; i++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(_letters[(weekStart + i) % 7], textAlign: TextAlign.center, style: context.tx.dow),
-                ),
-              ),
-          ],
-        ),
-        Column(
-          children: <Widget>[
-            for (var row = 0; row < 6; row++)
-              Row(
-                children: <Widget>[
-                  for (var col = 0; col < 7; col++)
-                    Expanded(
-                      child: SizedBox(
-                        height: cellHeight,
-                        child: _MonthCell(
-                          date: addD(start, row * 7 + col),
-                          currentMonth: month,
-                          height: cellHeight,
-                          selected: selected,
-                          today: today,
-                          hour: hour,
-                          dots: dotsFor(items, ymd(addD(start, row * 7 + col)), t.ck, t.hi, t.md, t.lo),
-                          onTap: (k) {
-                            ref.read(navProvider.notifier).setSelected(k);
-                            actions.buzz(HapticsTap.tiny);
-                          },
+        GestureDetector(
+          onHorizontalDragEnd: (details) {
+            final v = details.primaryVelocity ?? 0;
+            if (v < -250) {
+              shift(1);
+            } else if (v > 250) {
+              shift(-1);
+            }
+          },
+          child: SurfaceCard(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+            child: Column(
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    for (var i = 0; i < 7; i++)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Text(
+                            _letters[(weekStart + i) % 7],
+                            textAlign: TextAlign.center,
+                            style: context.tx.dow.copyWith(
+                              color: ((weekStart + i) % 7 == 0 || (weekStart + i) % 7 == 6)
+                                  ? t.accent
+                                  : t.muted,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-          ],
+                  ],
+                ),
+                for (var row = 0; row < 6; row++)
+                  Row(
+                    children: <Widget>[
+                      for (var col = 0; col < 7; col++)
+                        Expanded(
+                          child: SizedBox(
+                            height: cellHeight,
+                            child: () {
+                              final cellDate = addD(start, row * 7 + col);
+                              final cellKey = ymd(cellDate);
+                              return _MonthCell(
+                                date: cellDate,
+                                currentMonth: month,
+                                height: cellHeight,
+                                selected: selected,
+                                today: today,
+                                hour: hour,
+                                dots: dotsFor(items, cellKey, t.ck, t.hi, t.md, t.lo),
+                                onTap: (k) {
+                                  final navNotifier = ref.read(navProvider.notifier);
+                                  if (cellDate.month != month || cellDate.year != year) {
+                                    navNotifier.setCal(cellDate.year, cellDate.month);
+                                  }
+                                  navNotifier.setSelected(k);
+                                  actions.buzz(HapticsTap.tiny);
+                                },
+                              );
+                            }(),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ),
+        const SizedBox(height: 4),
         DayListWidget(date: selected, hour: hour, today: today),
       ],
     );
@@ -143,20 +206,20 @@ class _MonthCell extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 1),
             child: Column(
               children: <Widget>[
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 AnimatedScale(
                   duration: const Duration(milliseconds: 400),
                   curve: Motion.spring,
-                  scale: isSel ? 1.1 : 1,
+                  scale: isSel ? 1.08 : 1,
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
+                    duration: const Duration(milliseconds: 280),
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: isSel ? t.accent : null,
+                      color: isSel ? t.accent : (k == today ? t.accentSoft : null),
                       shape: BoxShape.circle,
-                      boxShadow: (k == today && !isSel)
-                          ? <BoxShadow>[BoxShadow(color: t.accent, spreadRadius: 2)]
+                      border: (k == today && !isSel)
+                          ? Border.all(color: t.accent, width: 1.5)
                           : null,
                     ),
                     alignment: Alignment.center,
@@ -164,15 +227,17 @@ class _MonthCell extends StatelessWidget {
                       '${date.day}',
                       style: t.dayNumberStyle(t, 16).copyWith(
                         color: isSel ? t.onAccent : (k == today ? t.accent : (dim ? t.muted : t.text)),
+                        fontWeight: (isSel || k == today) ? FontWeight.w600 : null,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 SizedBox(
-                  height: 6,
+                  height: 12,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: <Widget>[
                       for (var i = 0; i < dots.colors.length; i++)
                         Container(
@@ -184,7 +249,14 @@ class _MonthCell extends StatelessWidget {
                             borderRadius: BorderRadius.circular(t.dotsSquare ? 0 : 2.5),
                           ),
                         ),
-                      if (dots.extra > 0) Text('+${dots.extra}', style: context.tx.dotsMore),
+                      if (dots.extra > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 1.5),
+                          child: Text(
+                            '+${dots.extra}',
+                            style: context.tx.dotsMore.copyWith(height: 1),
+                          ),
+                        ),
                     ],
                   ),
                 ),

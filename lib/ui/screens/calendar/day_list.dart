@@ -27,10 +27,18 @@ class DayListWidget extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (showHead)
-          _DayHead(date: date, count: items.length, today: today, onAdd: () => actions.compose(date: date)),
+          _DayHead(date: date, items: items, today: today, onAdd: () => actions.compose(date: date)),
         SurfaceCard(
           child: items.isEmpty
-              ? const EmptyBox(icon: 'cal', message: 'A clear day. Tap Add to plan something.')
+              ? EmptyBox(
+                  icon: 'cal',
+                  message: 'A clear day. Tap Add to plan something.',
+                  footer: AddButton(
+                    label: 'Plan this day',
+                    icon: 'plus',
+                    onTap: () => actions.compose(date: date),
+                  ),
+                )
               : Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
@@ -62,19 +70,34 @@ class DayListWidget extends ConsumerWidget {
 }
 
 class _DayHead extends StatelessWidget {
-  const _DayHead({required this.date, required this.count, required this.today, required this.onAdd});
+  const _DayHead({required this.date, required this.items, required this.today, required this.onAdd});
   final String date;
-  final int count;
+  final List<Item> items;
   final String today;
   final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final isToday = date == today;
-    final sub = count == 0
-        ? 'Nothing planned yet'
-        : '$count ${count > 1 ? 'items' : 'item'}${isToday ? ' · ${longDate(date)}' : ''}';
+    final diff = pd(date).difference(pd(today)).inDays;
+    final relTitle = switch (diff) {
+      0 => 'Today',
+      1 => 'Tomorrow',
+      -1 => 'Yesterday',
+      _ => longDate(date),
+    };
+    final events = items.where((it) => it.type == ItemType.event).length;
+    final tasks = items.where((it) => it.type == ItemType.task).length;
+    final others = items.length - events - tasks;
+    final parts = <String>[
+      if (events > 0) '$events ${events == 1 ? 'event' : 'events'}',
+      if (tasks > 0) '$tasks ${tasks == 1 ? 'task' : 'tasks'}',
+      if (others > 0) '$others ${others == 1 ? 'reminder' : 'reminders'}',
+      if (diff >= -1 && diff <= 1) longDate(date),
+    ];
+    final sub = items.isEmpty
+        ? (diff >= -1 && diff <= 1 ? 'Nothing planned yet · ${longDate(date)}' : 'Nothing planned yet')
+        : parts.join(' · ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
       child: Row(
@@ -86,7 +109,7 @@ class _DayHead extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Text(
-                  isToday ? 'Today' : longDate(date),
+                  relTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.tx.dayhead.copyWith(color: t.text),

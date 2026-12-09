@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter/material.dart' show DefaultMaterialLocalizations;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -146,28 +147,43 @@ class _RootViewState extends State<_RootView> {
       style: CalyxText(t).body(16, color: t.text),
       child: ColoredBox(
         color: t.bg,
-        child: NotificationListener<NavigationNotification>(
-          onNotification: (notification) {
-            if (SchedulerBinding.instance.lifecycleState != AppLifecycleState.detached) {
-              SystemNavigator.setFrameworkHandlesBack(notification.canHandlePop);
-            }
-            return true;
-          },
-          child: Navigator(
-            key: widget.navKey,
-            onGenerateRoute: (settings) => PageRouteBuilder<void>(
-              settings: settings,
-              pageBuilder: (context, animation, secondary) => PopScope(
-                canPop: false,
-                onPopInvokedWithResult: (didPop, _) {
-                  if (didPop) return;
-                  final handled = shellKey.currentState?.handleBack() ?? false;
-                  if (!handled) SystemNavigator.pop();
-                },
-                child: AppShell(key: shellKey),
+        child: Shortcuts(
+          shortcuts: WidgetsApp.defaultShortcuts,
+          child: DefaultTextEditingShortcuts(
+            child: Actions(
+              actions: WidgetsApp.defaultActions,
+              child: Localizations(
+                locale: const Locale('en', 'US'),
+                delegates: const <LocalizationsDelegate<dynamic>>[
+                  DefaultMaterialLocalizations.delegate,
+                  DefaultWidgetsLocalizations.delegate,
+                ],
+                child: NotificationListener<NavigationNotification>(
+                  onNotification: (notification) {
+                    if (SchedulerBinding.instance.lifecycleState != AppLifecycleState.detached) {
+                      SystemNavigator.setFrameworkHandlesBack(notification.canHandlePop);
+                    }
+                    return true;
+                  },
+                  child: Navigator(
+                    key: widget.navKey,
+                    onGenerateRoute: (settings) => PageRouteBuilder<void>(
+                      settings: settings,
+                      pageBuilder: (context, animation, secondary) => PopScope(
+                        canPop: false,
+                        onPopInvokedWithResult: (didPop, _) {
+                          if (didPop) return;
+                          final handled = shellKey.currentState?.handleBack() ?? false;
+                          if (!handled) SystemNavigator.pop();
+                        },
+                        child: AppShell(key: shellKey),
+                      ),
+                      transitionsBuilder: (context, animation, secondary, child) => child,
+                      transitionDuration: Duration.zero,
+                    ),
+                  ),
+                ),
               ),
-              transitionsBuilder: (context, animation, secondary, child) => child,
-              transitionDuration: Duration.zero,
             ),
           ),
         ),

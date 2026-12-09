@@ -21,46 +21,87 @@ class AgendaView extends ConsumerWidget {
     final start = nav.agendaStart ?? today;
     final days = nav.agendaDays;
     final filter = nav.filter;
+
+    bool matchesFilter(Item x, AgendaFilter f) =>
+        f == AgendaFilter.all ||
+        (f == AgendaFilter.events && (x.type == ItemType.event || x.type == ItemType.birthday)) ||
+        (f == AgendaFilter.tasks && x.type == ItemType.task) ||
+        (f == AgendaFilter.reminders && x.type == ItemType.reminder);
+
+    final counts = <AgendaFilter, int>{for (final f in AgendaFilter.values) f: 0};
     final groups = <Widget>[];
+    String? lastMonthKey;
+
     for (var i = 0; i < days; i++) {
       final k = addKey(start, i);
-      final its = itemsOn(items, k)
-          .where((x) =>
-              filter == AgendaFilter.all ||
-              (filter == AgendaFilter.events && (x.type == ItemType.event || x.type == ItemType.birthday)) ||
-              (filter == AgendaFilter.tasks && x.type == ItemType.task) ||
-              (filter == AgendaFilter.reminders && x.type == ItemType.reminder))
-          .toList();
+      final dayAll = itemsOn(items, k);
+      for (final x in dayAll) {
+        counts[AgendaFilter.all] = (counts[AgendaFilter.all] ?? 0) + 1;
+        if (x.type == ItemType.event || x.type == ItemType.birthday) {
+          counts[AgendaFilter.events] = (counts[AgendaFilter.events] ?? 0) + 1;
+        } else if (x.type == ItemType.task) {
+          counts[AgendaFilter.tasks] = (counts[AgendaFilter.tasks] ?? 0) + 1;
+        } else if (x.type == ItemType.reminder) {
+          counts[AgendaFilter.reminders] = (counts[AgendaFilter.reminders] ?? 0) + 1;
+        }
+      }
+
+      final its = dayAll.where((x) => matchesFilter(x, filter)).toList();
       if (its.isEmpty) continue;
       final d = pd(k);
+      final monthKey = '${d.year}-${d.month}';
+      if (monthKey != lastMonthKey) {
+        lastMonthKey = monthKey;
+        groups.add(
+          Padding(
+            padding: EdgeInsets.fromLTRB(4, groups.isEmpty ? 2 : 10, 4, 8),
+            child: Text(
+              '${kMonths[d.month - 1]} ${d.year}',
+              style: context.tx.body(11.5, weight: FontWeight.w700, color: t.muted),
+            ),
+          ),
+        );
+      }
+      final diff = pd(k).difference(pd(today)).inDays;
       groups.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Opacity(
-            opacity: k.compareTo(today) < 0 ? .5 : 1,
+            opacity: k.compareTo(today) < 0 ? .55 : 1,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                SizedBox(
-                  width: 58,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Column(
-                      children: <Widget>[
-                        Text('${d.day}', style: context.tx.agdBig.copyWith(color: k == today ? t.accent : t.text)),
-                        Text(kDayShort[d.weekday % 7], style: context.tx.agdSmall),
-                        if (k == today)
-                          Container(
-                            margin: const EdgeInsets.only(top: 4),
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(t.rPill)),
-                            child: Text('Today', style: context.tx.tagNow.copyWith(color: t.onAccent)),
-                          ),
-                      ],
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => actions.compose(date: k),
+                  child: SizedBox(
+                    width: 60,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Column(
+                        children: <Widget>[
+                          Text('${d.day}', style: context.tx.agdBig.copyWith(color: k == today ? t.accent : t.text)),
+                          Text('${kDayShort[d.weekday % 7]} · ${kMonthShort[d.month - 1]}', style: context.tx.agdSmall),
+                          if (k == today)
+                            Container(
+                              margin: const EdgeInsets.only(top: 4),
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(t.rPill)),
+                              child: Text('Today', style: context.tx.tagNow.copyWith(color: t.onAccent)),
+                            )
+                          else if (diff == 1)
+                            Container(
+                              margin: const EdgeInsets.only(top: 4),
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(color: t.accentSoft, borderRadius: BorderRadius.circular(t.rPill)),
+                              child: Text('Tmrw', style: context.tx.tagNow.copyWith(color: t.accent)),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: SurfaceCard(
                     child: Padding(
@@ -95,6 +136,12 @@ class AgendaView extends ConsumerWidget {
         ),
       );
     }
+    const baseLabels = <AgendaFilter, String>{
+      AgendaFilter.all: 'All',
+      AgendaFilter.events: 'Events',
+      AgendaFilter.tasks: 'Tasks',
+      AgendaFilter.reminders: 'Reminders',
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -106,12 +153,7 @@ class AgendaView extends ConsumerWidget {
               for (final f in AgendaFilter.values) ...<Widget>[
                 if (f != AgendaFilter.values.first) const SizedBox(width: 8),
                 CalyxChip(
-                  label: <AgendaFilter, String>{
-                    AgendaFilter.all: 'All',
-                    AgendaFilter.events: 'Events',
-                    AgendaFilter.tasks: 'Tasks',
-                    AgendaFilter.reminders: 'Reminders',
-                  }[f]!,
+                  label: (counts[f] ?? 0) > 0 ? '${baseLabels[f]!} (${counts[f]})' : baseLabels[f]!,
                   selected: filter == f,
                   onTap: () => ref.read(navProvider.notifier).setFilter(f),
                 ),
@@ -131,8 +173,16 @@ class AgendaView extends ConsumerWidget {
           ),
         ),
         if (groups.isEmpty)
-          const SurfaceCard(
-            child: EmptyBox(icon: 'cal', message: 'Nothing matches this filter in the next few weeks.'),
+          SurfaceCard(
+            child: EmptyBox(
+              icon: 'cal',
+              message: 'Nothing matches this filter in the next few weeks.',
+              footer: AddButton(
+                label: 'Add item',
+                icon: 'plus',
+                onTap: () => actions.compose(date: today),
+              ),
+            ),
           )
         else
           ...groups,

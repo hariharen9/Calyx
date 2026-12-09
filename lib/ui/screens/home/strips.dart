@@ -135,11 +135,11 @@ class CountdownStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
-    final cds = countdownsOrEmpty(ref.watch(countdownsProvider)).where((c) => c.date.compareTo(today) >= 0).toList()
+    final cds = ref.watch(allCountdownsProvider).where((c) => c.date.compareTo(today) >= 0).toList()
       ..sort((a, b) => a.date.compareTo(b.date));
     final next = cds.take(4).toList();
     if (next.isEmpty) return const SizedBox.shrink();
-    final nav = ref.read(navProvider.notifier);
+    final actions = ref.read(appActionsProvider);
     return SizedBox(
       height: 132,
       child: ListView.separated(
@@ -160,7 +160,14 @@ class CountdownStrip extends ConsumerWidget {
           return CdmCard(
             c: next[i],
             days: diffD(today, next[i].date),
-            onTap: () => nav.openSheet(SheetRoute(kind: SheetKind.countdown, id: next[i].id)),
+            onTap: () {
+              final id = next[i].id;
+              if (id.startsWith(birthdayCountdownPrefix)) {
+                actions.openItem(id.substring(birthdayCountdownPrefix.length), date: next[i].date);
+              } else {
+                actions.openCountdown(id);
+              }
+            },
           );
         },
       ),

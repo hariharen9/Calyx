@@ -80,7 +80,7 @@ class _CountdownSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
-    final has = countdownsOrEmpty(ref.watch(countdownsProvider)).any((c) => c.date.compareTo(today) >= 0);
+    final has = ref.watch(allCountdownsProvider).any((c) => c.date.compareTo(today) >= 0);
     if (!has) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

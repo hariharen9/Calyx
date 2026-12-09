@@ -498,7 +498,16 @@ class AppActions {
     final p = parseQuickTask(raw, ref.read(clockProvider).now());
     if (p.title.isEmpty) return;
     final today = this.today;
-    final it = Item(id: newId(), type: ItemType.task, title: p.title, date: p.date, pri: p.pri ?? 'med');
+    final it = Item(
+      id: newId(),
+      type: ItemType.task,
+      title: p.title,
+      date: p.date,
+      pri: p.pri ?? 'med',
+      loc: p.loc,
+      notes: p.notes,
+      repeat: p.repeat,
+    );
     await guard(() => itemsRepo.upsert(it));
     buzz(Haptics.toggle);
     if (p.date != null && p.date!.compareTo(today) <= 0) {

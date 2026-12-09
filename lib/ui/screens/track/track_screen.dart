@@ -6,29 +6,23 @@ import '../screen_exports.dart';
 
 /// The Track tab: Since/Until segmented control and the matching view.
 
-class TrackScreen extends ConsumerStatefulWidget {
+class TrackScreen extends ConsumerWidget {
   const TrackScreen({super.key, required this.navSeq});
 
   final int navSeq;
 
   @override
-  ConsumerState<TrackScreen> createState() => _TrackScreenState();
-}
-
-class _TrackScreenState extends ConsumerState<TrackScreen> {
-  late TrackTab _shown = ref.read(navProvider).trackTab;
-  int _swap = 0;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
     final nav = ref.watch(navProvider);
     final actions = ref.read(appActionsProvider);
     final logCount = ref.watch(logsWithStatsProvider).length;
-    final cdCount = countdownsOrEmpty(ref.watch(countdownsProvider)).length;
-    final since = _shown == TrackTab.since;
+    final cdCount = ref.watch(allCountdownsProvider).length;
+    final tab = nav.trackTab;
+    final since = tab == TrackTab.since;
+    final reduce = ref.watch(reduceMotionProvider) || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     Widget stg(int i, Widget child) => Staggered(
-          key: ValueKey<String>('track-${widget.navSeq}-$_swap-$i'),
+          key: ValueKey<String>('track-$navSeq-$i'),
           index: i,
           child: child,
         );
@@ -69,25 +63,30 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
               SegOption('since', 'Days since', badge: logCount),
               SegOption('until', 'Days until', badge: cdCount),
             ],
-            value: nav.trackTab.name,
+            value: tab.name,
             onHaptic: () => actions.buzz(Haptics.tapSmall),
             onChanged: (v) {
-              final tab = TrackTab.values.firstWhere((x) => x.name == v);
-              ref.read(navProvider.notifier).setTrackTab(tab);
-              final reduce = ref.read(reduceMotionProvider) || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
-              Future<void>.delayed(reduce ? Duration.zero : const Duration(milliseconds: 190), () {
-                if (!mounted) return;
-                setState(() {
-                  _shown = tab;
-                  _swap++;
-                });
-              });
+              final next = TrackTab.values.firstWhere((x) => x.name == v);
+              ref.read(navProvider.notifier).setTrackTab(next);
             },
           ),
         ),
-        _shown == TrackTab.since
-            ? SinceGrid(key: ValueKey<String>('since-$_swap-${widget.navSeq}'))
-            : UntilList(key: ValueKey<String>('until-$_swap-${widget.navSeq}')),
+        TweenAnimationBuilder<double>(
+          key: ValueKey<TrackTab>(tab),
+          tween: Tween<double>(begin: reduce ? 1.0 : 0.0, end: 1.0),
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          builder: (context, v, child) => Opacity(
+            opacity: v,
+            child: Transform.translate(
+              offset: Offset(0, (1 - v) * 8),
+              child: child,
+            ),
+          ),
+          child: since
+              ? const SinceGrid(key: ValueKey<String>('track-since'))
+              : const UntilList(key: ValueKey<String>('track-until')),
+        ),
       ],
     );
   }

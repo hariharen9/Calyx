@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/haptics.dart';
 import '../core/theme/tokens.dart';
 import '../core/theme/themes.dart';
+import '../core/time/date_utils.dart';
 import '../data/models/countdown.dart';
 import '../data/models/item.dart';
 import '../data/models/log_models.dart';
@@ -86,4 +89,63 @@ final itemByIdProvider = Provider.family<Item?, String>((ref, id) {
     if (i.id == id) return i;
   }
   return null;
+});
+
+/// Prefix used on virtual [Countdown] entries generated from [ItemType.birthday] items.
+const String birthdayCountdownPrefix = 'bday:';
+
+/// Merges saved [countdowns] with upcoming occurrences of [ItemType.birthday] items.
+List<Countdown> mergeBirthdaysIntoCountdowns(
+  List<Countdown> countdowns,
+  List<Item> items,
+  String today,
+) {
+  final result = List<Countdown>.of(countdowns);
+  final seenKeys = <String>{
+    for (final c in countdowns) '${c.title.trim().toLowerCase()}|${c.date}',
+  };
+  final t = pd(today);
+
+  for (final it in items) {
+    if (it.type != ItemType.birthday || it.done || it.date == null) continue;
+    final d = pd(it.date!);
+    late final String nextDate;
+    if (it.date!.compareTo(today) >= 0) {
+      nextDate = it.date!;
+    } else {
+      final thisYearDim = DateTime(t.year, d.month + 1, 0).day;
+      final thisYear = ymd(DateTime(t.year, d.month, math.min(d.day, thisYearDim)));
+      if (thisYear.compareTo(today) >= 0) {
+        nextDate = thisYear;
+      } else {
+        final nextYearDim = DateTime(t.year + 1, d.month + 1, 0).day;
+        nextDate = ymd(DateTime(t.year + 1, d.month, math.min(d.day, nextYearDim)));
+      }
+    }
+    final dedupeKey = '${it.title.trim().toLowerCase()}|$nextDate';
+    if (seenKeys.contains(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
+
+    final nd = pd(nextDate);
+    final prevYearDim = DateTime(nd.year - 1, nd.month + 1, 0).day;
+    final cycleStart = ymd(DateTime(nd.year - 1, nd.month, math.min(nd.day, prevYearDim)));
+    result.add(
+      Countdown(
+        id: '$birthdayCountdownPrefix${it.id}',
+        title: it.title,
+        date: nextDate,
+        emoji: '🎂',
+        created: cycleStart,
+      ),
+    );
+  }
+  return result;
+}
+
+/// All user countdowns plus upcoming birthdays from [itemsProvider].
+final allCountdownsProvider = Provider<List<Countdown>>((ref) {
+  final today = ref.watch(todayProvider);
+  final countdowns = countdownsOrEmpty(ref.watch(countdownsProvider));
+  final items = itemsOrEmpty(ref.watch(itemsProvider));
+  return mergeBirthdaysIntoCountdowns(countdowns, items, today);
 });
