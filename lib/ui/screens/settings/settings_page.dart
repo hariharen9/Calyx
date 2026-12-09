@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -110,6 +111,46 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           ),
                           const SizedBox(height: 12),
                           AddButton(label: 'Replay welcome', onTap: () => setState(() => _welcome = true)),
+                          const SizedBox(height: 18),
+                          Container(height: 1, width: 120, color: t.hair),
+                          const SizedBox(height: 14),
+                          Text(
+                            'Crafted by Hariharen',
+                            style: context.tx.body(12.5, weight: FontWeight.w600, color: t.muted),
+                          ),
+                          const SizedBox(height: 6),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () async {
+                              actions.buzz(Haptics.tapSmall);
+                              try {
+                                await const MethodChannel('calyx.permissions').invokeMethod<void>(
+                                  'openUrl',
+                                  <String, String>{'url': 'https://hariharen.space'},
+                                );
+                              } on Object {
+                                actions.toast('https://hariharen.space');
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: t.accentSoft,
+                                borderRadius: BorderRadius.circular(t.rPill),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Text(
+                                    'hariharen.space',
+                                    style: context.tx.body(12.5, weight: FontWeight.w700, color: t.accent),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  CalyxIcon('chevR', size: 12, color: t.accent),
+                                ],
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
