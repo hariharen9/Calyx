@@ -1,1051 +1,332 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:padding="4dp">
-
-    <ImageView
-        android:id="@+id/widget_bg"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="fitXY"
-        android:src="@drawable/calyx_widget_card_bg" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="12dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingBottom="6dp">
-
-            <TextView
-                android:id="@+id/cal_month"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="December 2026"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/cal_today_count"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/calyx_widget_pill_bg"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="2dp"
-                android:text="0 today"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:id="@+id/cal_add"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:background="@drawable/calyx_widget_circle_bg"
-                android:gravity="center"
-                android:text="+"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="4dp">
+    <ImageView android:id="@+id/widget_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:scaleType="fitXY" android:src="@drawable/calyx_widget_card_bg" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingBottom="6dp">
+            <TextView android:id="@+id/cal_month" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="December 2026" android:textSize="15sp" android:textStyle="bold" />
+            <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp">
+                <ImageView android:id="@+id/cal_today_count_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:scaleType="fitXY" android:src="@drawable/calyx_widget_pill_bg" />
+                <TextView android:id="@+id/cal_today_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:paddingVertical="2dp" android:text="0 today" android:textSize="10.5sp" android:textStyle="bold" />
+            </FrameLayout>
+            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <FrameLayout android:id="@+id/cal_add_wrap" android:layout_width="26dp" android:layout_height="26dp">
+                <ImageView android:id="@+id/cal_add_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" />
+                <TextView android:id="@+id/cal_add" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="+" android:textSize="16sp" android:textStyle="bold" />
+            </FrameLayout>
         </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingBottom="2dp">
-            <TextView
-                android:id="@+id/cal_dow_0"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-            <TextView
-                android:id="@+id/cal_dow_1"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-            <TextView
-                android:id="@+id/cal_dow_2"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-            <TextView
-                android:id="@+id/cal_dow_3"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-            <TextView
-                android:id="@+id/cal_dow_4"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-            <TextView
-                android:id="@+id/cal_dow_5"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-            <TextView
-                android:id="@+id/cal_dow_6"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingBottom="2dp">
+            <TextView android:id="@+id/cal_dow_0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textSize="10sp" android:textStyle="bold" />
+            <TextView android:id="@+id/cal_dow_1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textSize="10sp" android:textStyle="bold" />
+            <TextView android:id="@+id/cal_dow_2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textSize="10sp" android:textStyle="bold" />
+            <TextView android:id="@+id/cal_dow_3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textSize="10sp" android:textStyle="bold" />
+            <TextView android:id="@+id/cal_dow_4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textSize="10sp" android:textStyle="bold" />
+            <TextView android:id="@+id/cal_dow_5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textSize="10sp" android:textStyle="bold" />
+            <TextView android:id="@+id/cal_dow_6" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textSize="10sp" android:textStyle="bold" />
         </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="horizontal">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_0"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_0"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_0" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_0" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_0" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_1"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_1"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_1" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_1" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_1" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_2"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_2"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_2" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_2" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_2" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_3"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_3"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_3" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_3" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_3" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_4"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_4"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_4" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_4" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_4" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_5"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_5"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_5" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_5" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_5" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_6"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_6"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_6" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_6" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_6" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
         </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="horizontal">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_7"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_7"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_7" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_7" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_7" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_8"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_8"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_8" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_8" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_8" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_9"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_9"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_9" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_9" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_9" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_10"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_10"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_10" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_10" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_10" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_11"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_11"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_11" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_11" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_11" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_12"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_12"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_12" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_12" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_12" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_13"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_13"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_13" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_13" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_13" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
         </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="horizontal">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_14"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_14"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_14" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_14" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_14" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_15"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_15"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_15" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_15" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_15" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_16"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_16"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_16" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_16" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_16" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_17"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_17"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_17" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_17" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_17" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_18"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_18"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_18" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_18" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_18" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_19"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_19"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_19" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_19" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_19" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_20"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_20"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_20" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_20" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_20" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
         </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="horizontal">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_21"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_21"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_21" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_21" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_21" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_22"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_22"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_22" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_22" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_22" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_23"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_23"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_23" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_23" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_23" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_24"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_24"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_24" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_24" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_24" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_25"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_25"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_25" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_25" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_25" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_26"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_26"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_26" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_26" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_26" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_27"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_27"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_27" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_27" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_27" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
         </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="horizontal">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_28"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_28"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_28" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_28" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_28" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_29"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_29"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_29" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_29" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_29" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_30"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_30"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_30" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_30" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_30" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_31"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_31"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_31" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_31" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_31" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_32"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_32"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_32" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_32" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_32" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_33"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_33"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_33" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_33" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_33" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_34"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_34"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_34" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_34" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_34" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
         </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="horizontal">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_35"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_35"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_35" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_35" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_35" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_36"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_36"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_36" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_36" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_36" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_37"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_37"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_37" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_37" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_37" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_38"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_38"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_38" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_38" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_38" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_39"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_39"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_39" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_39" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_39" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_40"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_40"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_40" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_40" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_40" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/cal_cell_41"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:gravity="center"
-                    android:textSize="11sp" />
-                <ImageView
-                    android:id="@+id/cal_dot_41"
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="1dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/calyx_widget_circle_bg"
-                    android:visibility="invisible" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+                    <ImageView android:id="@+id/cal_today_bg_41" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="gone" />
+                    <TextView android:id="@+id/cal_cell_41" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="11sp" />
+                </FrameLayout>
+                <ImageView android:id="@+id/cal_dot_41" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginTop="1dp" android:contentDescription="@null" android:src="@drawable/calyx_widget_circle_bg" android:visibility="invisible" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

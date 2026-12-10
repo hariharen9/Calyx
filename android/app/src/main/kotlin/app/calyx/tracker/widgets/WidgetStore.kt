@@ -163,23 +163,20 @@ object WidgetStore {
 
     fun updateAllWidgets(context: Context) {
         val mgr = AppWidgetManager.getInstance(context)
-        val providers = listOf(
-            TodoWidgetProvider::class.java,
-            CalendarWidgetProvider::class.java,
-            CountdownWidgetProvider::class.java,
-            AgendaWidgetProvider::class.java,
-            QuickAddWidgetProvider::class.java,
-        )
-        for (cls in providers) {
-            val ids = mgr.getAppWidgetIds(ComponentName(context, cls))
-            if (ids.isNotEmpty()) {
-                val intent = Intent(context, cls).apply {
-                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                }
-                context.sendBroadcast(intent)
-            }
-        }
+        val todoIds = mgr.getAppWidgetIds(ComponentName(context, TodoWidgetProvider::class.java))
+        if (todoIds.isNotEmpty()) TodoWidgetProvider.updateWidgets(context, mgr, todoIds)
+
+        val calIds = mgr.getAppWidgetIds(ComponentName(context, CalendarWidgetProvider::class.java))
+        if (calIds.isNotEmpty()) CalendarWidgetProvider.updateWidgets(context, mgr, calIds)
+
+        val cdIds = mgr.getAppWidgetIds(ComponentName(context, CountdownWidgetProvider::class.java))
+        if (cdIds.isNotEmpty()) CountdownWidgetProvider().onUpdate(context, mgr, cdIds)
+
+        val agIds = mgr.getAppWidgetIds(ComponentName(context, AgendaWidgetProvider::class.java))
+        if (agIds.isNotEmpty()) AgendaWidgetProvider().onUpdate(context, mgr, agIds)
+
+        val qaIds = mgr.getAppWidgetIds(ComponentName(context, QuickAddWidgetProvider::class.java))
+        if (qaIds.isNotEmpty()) QuickAddWidgetProvider().onUpdate(context, mgr, qaIds)
     }
 
     fun themeColor(snap: JSONObject?, key: String, fallback: Int): Int {

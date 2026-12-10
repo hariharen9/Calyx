@@ -8,3 +8,6 @@
 
 # Drift's generated queries are referenced by name at runtime.
 -keep class androidx.sqlite.** { *; }
+
+# Keep Calyx home-screen AppWidgetProviders and their resources/methods.
+-keep class app.calyx.tracker.widgets.** { *; }
