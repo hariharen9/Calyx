@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:alarm/alarm.dart' as alarm_plugin;
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../../core/constants.dart';
 import '../../core/time/date_utils.dart';
@@ -32,6 +33,9 @@ class AlertPayload {
         'reminder' => 'Reminder',
         'event' => 'Upcoming event',
         'task' => 'Due today',
+        'briefing' => 'Morning briefing',
+        'rollover' => 'Evening rollover',
+        'focus' => 'Focus session',
         _ => 'Today',
       };
 }
@@ -64,13 +68,15 @@ class AlarmService {
   bool _listening = false;
   int _seq = 1;
 
+  static const int focusAlarmId = 990002;
+
   /// Every loud alarm starts ringing a full-screen activity.
   Stream<alarm_plugin.AlarmSettings> get ringStream => _ringing.stream;
 
   Set<int> get scheduledIds => Set<int>.unmodifiable(_scheduled);
 
   Future<void> init() async {
-    if (_initialised) return;
+    if (kIsWeb || _initialised) return;
     await alarm_plugin.Alarm.init(showDebugLogs: false);
     _listen();
     _initialised = true;
@@ -96,6 +102,7 @@ class AlarmService {
 
   /// Replaces every scheduled loud alarm. A ringing alarm is left alone.
   Future<void> schedule(List<PlannedAlert> alerts) async {
+    if (kIsWeb) return;
     if (!_initialised) await init();
     final ringing = await _ringingIds();
     for (final id in _scheduled.toList()) {
@@ -162,6 +169,35 @@ class AlarmService {
       androidFullScreenIntent: true,
     );
     if (await alarm_plugin.Alarm.set(alarmSettings: again)) _scheduled.add(id);
+  }
+
+  /// Cancels any previous Focus completion alarm and schedules a new one.
+  Future<void> scheduleFocusComplete({required DateTime when, required String title}) async {
+    if (kIsWeb) return;
+    if (!_initialised) await init();
+    await alarm_plugin.Alarm.stop(focusAlarmId);
+    final settings = alarm_plugin.AlarmSettings(
+      id: focusAlarmId,
+      dateTime: when,
+      assetAudioPath: 'assets/audio/alarm.wav',
+      loopAudio: true,
+      vibrate: true,
+      volume: 0.85,
+      fadeDuration: 2,
+      notificationSettings: alarm_plugin.NotificationSettings(
+        title: 'Focus complete · $title',
+        body: 'Tap to wrap up your session',
+        stopButton: 'Dismiss',
+        icon: 'ic_launcher',
+      ),
+      androidFullScreenIntent: true,
+    );
+    await alarm_plugin.Alarm.set(alarmSettings: settings);
+  }
+
+  Future<void> stopFocusComplete() async {
+    if (kIsWeb) return;
+    await alarm_plugin.Alarm.stop(focusAlarmId);
   }
 
   /// A fresh id for alarms created outside the planner.

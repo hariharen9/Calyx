@@ -7,8 +7,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'shell_exports.dart';
 import 'package:calyx/ui/screens/insights/insights_page.dart';
+import 'package:calyx/data/notifications/alarm_service.dart';
+import 'package:calyx/data/notifications/background_handlers.dart';
 import 'package:calyx/data/widgets/home_widget_sync.dart';
 import 'package:calyx/state/account_providers.dart';
+import 'package:calyx/state/focus_controller.dart';
 import 'package:calyx/state/scheduler_providers.dart';
 import 'focus_pill.dart';
 import 'web_sidebar.dart';
@@ -53,11 +56,22 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
         }
       }
     });
+    if (!kIsWeb) {
+      final notif = ref.read(notificationServiceProvider);
+      notif.onTap = _handleNotificationTap;
+      notif.onAction = _handleNotificationAction;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncFromWidgets());
   }
 
   Future<void> _syncFromWidgets() async {
     if (!mounted) return;
+    if (!kIsWeb) {
+      final launchPayload = ref.read(notificationServiceProvider).takeLaunchPayload();
+      if (launchPayload != null) {
+        _handleNotificationTap(launchPayload);
+      }
+    }
     final toggles = await HomeWidgetBridge.consumePendingToggles();
     if (toggles.isNotEmpty && mounted) {
       final actions = ref.read(appActionsProvider);
@@ -68,6 +82,45 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
     final launch = await HomeWidgetBridge.consumeLaunchAction();
     if (launch != null && mounted) {
       _handleWidgetAction(launch['action'], id: launch['id'], date: launch['date']);
+    }
+  }
+
+  void _handleNotificationTap(String payload) {
+    if (!mounted) return;
+    final info = AlertPayload.decode(payload);
+    if (info == null) return;
+    final actions = ref.read(appActionsProvider);
+    switch (info.kind) {
+      case 'briefing':
+        actions.openBriefing();
+      case 'rollover':
+        actions.openRollover();
+      case 'focus':
+        actions.openFocus();
+      default:
+        actions.openItem(info.itemId, date: info.date);
+    }
+  }
+
+  Future<void> _handleNotificationAction(String actionId, String? payload) async {
+    if (!mounted) return;
+    final focusCtl = ref.read(focusControllerProvider.notifier);
+    switch (actionId) {
+      case 'focus_pause':
+        await focusCtl.pause();
+      case 'focus_resume':
+        await focusCtl.resume();
+      case 'focus_finish':
+        await focusCtl.complete();
+      case 'snooze':
+        if (payload != null) await snoozeFromPayload(payload);
+      case 'done':
+        if (payload != null) {
+          final info = AlertPayload.decode(payload);
+          if (info != null) {
+            await ref.read(appActionsProvider).setItemDone(info.itemId, true);
+          }
+        }
     }
   }
 
@@ -102,6 +155,8 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    ref.read(focusControllerProvider.notifier).resyncNow();
+    ref.read(deviceCalendarRefreshProvider.notifier).bump();
     _syncFromWidgets();
     // Rebuild on resume and whenever the device time zone changed (PLAN.md 6.5).
     final scheduler = ref.read(schedulerProvider);
@@ -137,6 +192,7 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
     final page = nav.page;
     // Once the database stream has emitted, plan and schedule every alert.
     final items = ref.watch(itemsProvider);
+    final calItems = ref.watch(calendarItemsProvider);
     final countdowns = ref.watch(allCountdownsProvider);
     final today = ref.watch(todayProvider);
     if (!_scheduledOnce && items.value != null) {
@@ -149,7 +205,7 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
         today: today,
         hour: prefs?.hour ?? '24h',
         weekStart: prefs?.week ?? 1,
-        items: items.value!,
+        items: calItems,
         countdowns: countdowns,
       );
       final encoded = jsonEncode(snap);

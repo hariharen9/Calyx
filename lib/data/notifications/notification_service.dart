@@ -19,10 +19,14 @@ class Channels {
   static const String reminders = 'calyx_reminders';
   static const String events = 'calyx_events';
   static const String tasks = 'calyx_tasks';
+  static const String rituals = 'calyx_rituals';
+  static const String focus = 'calyx_focus';
 
   static String label(String channel) => switch (channel) {
         reminders => 'Reminders',
         events => 'Events',
+        rituals => 'Daily rituals',
+        focus => 'Deep focus',
         _ => 'Tasks and birthdays',
       };
 }
@@ -98,12 +102,25 @@ class NotificationService {
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
         _clock = clock ?? const Clock();
 
+  static const int focusOngoingId = 990001;
+  static const int focusCompleteId = 990002;
+
   final FlutterLocalNotificationsPlugin _plugin;
   final Clock _clock;
   bool _ready = false;
   bool _askedPermission = false;
   String _zone = 'UTC';
   void Function(String payload)? onTap;
+  void Function(String actionId, String? payload)? onAction;
+  String? _launchPayload;
+  DateTime? _activeFocusEnd;
+  String? _activeFocusTitle;
+
+  String? takeLaunchPayload() {
+    final p = _launchPayload;
+    _launchPayload = null;
+    return p;
+  }
 
   AndroidFlutterLocalNotificationsPlugin? get android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -131,10 +148,23 @@ class NotificationService {
     await _plugin.initialize(
       settings: const InitializationSettings(android: android),
       onDidReceiveNotificationResponse: (response) {
+        final actionId = response.actionId;
         final payload = response.payload;
+        if (actionId != null && actionId.isNotEmpty) {
+          onAction?.call(actionId, payload);
+          return;
+        }
         if (payload != null) this.onTap?.call(payload);
       },
     );
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp == true) {
+        _launchPayload = details?.notificationResponse?.payload;
+      }
+    } on Object {
+      // Ignore in tests or unsupported hosts.
+    }
     await _createChannels();
     _ready = true;
   }
@@ -142,7 +172,7 @@ class NotificationService {
   Future<void> _createChannels() async {
     final a = android;
     if (a == null) return;
-    for (final channel in <String>[Channels.reminders, Channels.events, Channels.tasks]) {
+    for (final channel in <String>[Channels.reminders, Channels.events, Channels.tasks, Channels.rituals, Channels.focus]) {
       try {
         await a.createNotificationChannel(AndroidNotificationChannel(
           channel,
@@ -150,9 +180,15 @@ class NotificationService {
           description: switch (channel) {
             Channels.reminders => 'Reminders at the time you set',
             Channels.events => 'Upcoming event alerts',
+            Channels.rituals => 'Scheduled Morning Briefing and Evening Rollover',
+            Channels.focus => 'Live Deep Focus countdown and completion alert',
             _ => 'Tasks due today and birthdays',
           },
-          importance: channel == Channels.tasks ? Importance.defaultImportance : Importance.high,
+          importance: switch (channel) {
+            Channels.focus => Importance.low,
+            Channels.tasks => Importance.defaultImportance,
+            _ => Importance.high,
+          },
         ));
       } on Object {
         // A channel that already exists with different settings is not fatal.
@@ -212,12 +248,19 @@ class NotificationService {
         debugPrint('Failed to schedule notification ${alert.id}: $e');
       }
     }
+    final focusEnd = _activeFocusEnd;
+    final focusTitle = _activeFocusTitle;
+    if (focusEnd != null && focusTitle != null && focusEnd.isAfter(_clock.now())) {
+      await _scheduleFocusCompleteInternal(when: focusEnd, title: focusTitle, exact: exact);
+    }
   }
 
   Future<void> _scheduleOne(PlannedAlert alert, {required bool exact}) async {
+    final isRitual = alert.kind == 'briefing' || alert.kind == 'rollover';
     final channel = switch (alert.kind) {
       'reminder' => Channels.reminders,
       'event' => Channels.events,
+      'briefing' || 'rollover' => Channels.rituals,
       _ => Channels.tasks,
     };
     final details = NotificationDetails(
@@ -228,10 +271,12 @@ class NotificationService {
         priority: channel == Channels.tasks ? Priority.defaultPriority : Priority.high,
         category: channel == Channels.reminders ? AndroidNotificationCategory.reminder : AndroidNotificationCategory.event,
         icon: '@mipmap/ic_launcher',
-        actions: <AndroidNotificationAction>[
-          const AndroidNotificationAction('snooze', 'Snooze', showsUserInterface: false),
-          if (alert.kind == 'task') const AndroidNotificationAction('done', 'Done', showsUserInterface: false),
-        ],
+        actions: isRitual
+            ? null
+            : <AndroidNotificationAction>[
+                const AndroidNotificationAction('snooze', 'Snooze', showsUserInterface: false),
+                if (alert.kind == 'task') const AndroidNotificationAction('done', 'Done', showsUserInterface: false),
+              ],
       ),
     );
     await _plugin.zonedSchedule(
@@ -267,6 +312,116 @@ class NotificationService {
   }
 
   Future<void> cancel(int id) => _plugin.cancel(id: id);
+
+  static const String _focusPayload = '{"i":"focus","d":"","k":"focus"}';
+
+  /// Shows or updates the persistent lock-screen / status-bar Focus timer.
+  Future<void> showFocusOngoing({
+    required String title,
+    required bool paused,
+    required DateTime endTime,
+    required int remainingSeconds,
+  }) async {
+    if (kIsWeb) return;
+    try {
+      if (!_ready) await init();
+      final m = (remainingSeconds ~/ 60).toString().padLeft(2, '0');
+      final s = (remainingSeconds % 60).toString().padLeft(2, '0');
+      final details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          Channels.focus,
+          Channels.label(Channels.focus),
+          importance: Importance.low,
+          priority: Priority.low,
+          ongoing: true,
+          autoCancel: false,
+          onlyAlertOnce: true,
+          showWhen: !paused,
+          when: paused ? null : endTime.millisecondsSinceEpoch,
+          usesChronometer: !paused,
+          chronometerCountDown: !paused,
+          category: AndroidNotificationCategory.progress,
+          visibility: NotificationVisibility.public,
+          icon: '@mipmap/ic_launcher',
+          actions: <AndroidNotificationAction>[
+            AndroidNotificationAction(
+              paused ? 'focus_resume' : 'focus_pause',
+              paused ? 'Resume' : 'Pause',
+              showsUserInterface: false,
+            ),
+            const AndroidNotificationAction('focus_finish', 'Finish', showsUserInterface: false),
+          ],
+        ),
+      );
+      await _plugin.show(
+        id: focusOngoingId,
+        title: paused ? 'Focus paused · $title' : 'Deep focus · $title',
+        body: paused ? '$m:$s remaining — tap Resume to continue' : 'Counting down · Tap to open timer',
+        notificationDetails: details,
+        payload: _focusPayload,
+      );
+    } on MissingPluginException {
+      // No native notification plugin in tests.
+    } on Object catch (e) {
+      debugPrint('Failed to show focus notification: $e');
+    }
+  }
+
+  /// Schedules the background notification fired when the Focus session completes.
+  Future<void> scheduleFocusComplete({required DateTime when, required String title}) async {
+    if (kIsWeb) return;
+    _activeFocusEnd = when;
+    _activeFocusTitle = title;
+    try {
+      if (!_ready) await init();
+      final exact = await canScheduleExact();
+      await _scheduleFocusCompleteInternal(when: when, title: title, exact: exact);
+    } on MissingPluginException {
+      // No native notification plugin in tests.
+    } on Object catch (e) {
+      debugPrint('Failed to schedule focus completion: $e');
+    }
+  }
+
+  Future<void> _scheduleFocusCompleteInternal({
+    required DateTime when,
+    required String title,
+    required bool exact,
+  }) async {
+    await _plugin.zonedSchedule(
+      id: focusCompleteId,
+      title: 'Focus complete · $title',
+      body: 'Nice work! Tap to finish or mark your task done.',
+      scheduledDate: tz.TZDateTime.from(when, tz.local),
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          Channels.reminders,
+          'Deep focus complete',
+          importance: Importance.max,
+          priority: Priority.max,
+          category: AndroidNotificationCategory.alarm,
+          visibility: NotificationVisibility.public,
+          icon: '@mipmap/ic_launcher',
+        ),
+      ),
+      androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: _focusPayload,
+    );
+  }
+
+  Future<void> cancelFocusNotifications({bool keepCompletion = false}) async {
+    if (kIsWeb) return;
+    if (!keepCompletion) {
+      _activeFocusEnd = null;
+      _activeFocusTitle = null;
+    }
+    try {
+      await _plugin.cancel(id: focusOngoingId);
+      if (!keepCompletion) await _plugin.cancel(id: focusCompleteId);
+    } on MissingPluginException {
+      // Ignore in tests.
+    }
+  }
 
   Future<String> currentZone() async {
     try {

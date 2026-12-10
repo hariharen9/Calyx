@@ -21,7 +21,7 @@ class DayListWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final actions = ref.read(appActionsProvider);
-    final items = itemsOn(itemsOrEmpty(ref.watch(itemsProvider)), date);
+    final items = itemsOn(ref.watch(calendarItemsProvider), date);
     final compact = context.compactDensity;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -45,13 +45,26 @@ class DayListWidget extends ConsumerWidget {
                     children: <Widget>[
                       for (var i = 0; i < items.length; i++)
                         items[i].type == ItemType.task
-                            ? TaskRowView(
-                                item: items[i],
-                                today: today,
-                                compact: compact,
-                                showTopBorder: i > 0,
-                                onToggle: () => actions.toggleTask(items[i].id),
-                                onTap: () => actions.openItem(items[i].id, date: date),
+                            ? SwipeTaskRow(
+                                key: ValueKey<String>('dl-swipe-${items[i].id}-$date'),
+                                done: items[i].done,
+                                borderRadius: BorderRadius.zero,
+                                onThresholdHaptic: () => actions.buzz(Haptics.tapSmall),
+                                onComplete: () => actions.toggleTask(items[i].id),
+                                onTomorrow: items[i].done
+                                    ? null
+                                    : () => actions.rolloverTask(items[i].id, nextDate: addKey(date, 1)),
+                                onFocus: items[i].done
+                                    ? null
+                                    : () => actions.openFocus(itemId: items[i].id, title: items[i].title),
+                                child: TaskRowView(
+                                  item: items[i],
+                                  today: today,
+                                  compact: compact,
+                                  showTopBorder: i > 0,
+                                  onToggle: () => actions.toggleTask(items[i].id),
+                                  onTap: () => actions.openItem(items[i].id, date: date),
+                                ),
                               )
                             : ItemRow(
                                 item: items[i],

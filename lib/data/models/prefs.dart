@@ -41,6 +41,9 @@ class Prefs {
     this.eveningRolloverTime = '20:30',
     this.briefingDismissedDate,
     this.rolloverDismissedDate,
+    this.mirrorDeviceCalendar = false,
+    this.mirroredCalendarIds = const <String>[],
+    this.taskOrder = const <String>[],
   });
 
   final String theme;
@@ -64,6 +67,9 @@ class Prefs {
   final String eveningRolloverTime;
   final String? briefingDismissedDate;
   final String? rolloverDismissedDate;
+  final bool mirrorDeviceCalendar;
+  final List<String> mirroredCalendarIds;
+  final List<String> taskOrder;
 
   /// Convenience used by the scheduler and legacy call sites.
   bool get hapticsEnabled => haptics != HapticsMode.off;
@@ -88,6 +94,9 @@ class Prefs {
     String? eveningRolloverTime,
     String? briefingDismissedDate,
     String? rolloverDismissedDate,
+    bool? mirrorDeviceCalendar,
+    List<String>? mirroredCalendarIds,
+    List<String>? taskOrder,
   }) =>
       Prefs(
         theme: theme ?? this.theme,
@@ -109,6 +118,9 @@ class Prefs {
         eveningRolloverTime: eveningRolloverTime ?? this.eveningRolloverTime,
         briefingDismissedDate: briefingDismissedDate ?? this.briefingDismissedDate,
         rolloverDismissedDate: rolloverDismissedDate ?? this.rolloverDismissedDate,
+        mirrorDeviceCalendar: mirrorDeviceCalendar ?? this.mirrorDeviceCalendar,
+        mirroredCalendarIds: mirroredCalendarIds ?? this.mirroredCalendarIds,
+        taskOrder: taskOrder ?? this.taskOrder,
       );
 
   Map<String, Object?> toJson({bool includeLocal = true}) => <String, Object?>{
@@ -131,6 +143,9 @@ class Prefs {
         'eveningRolloverTime': eveningRolloverTime,
         if (briefingDismissedDate != null) 'briefingDismissedDate': briefingDismissedDate,
         if (rolloverDismissedDate != null) 'rolloverDismissedDate': rolloverDismissedDate,
+        'mirrorDeviceCalendar': mirrorDeviceCalendar,
+        if (mirroredCalendarIds.isNotEmpty) 'mirroredCalendarIds': mirroredCalendarIds,
+        if (taskOrder.isNotEmpty) 'taskOrder': taskOrder,
       };
 
   String encode() => jsonEncode(toJson());
@@ -152,6 +167,12 @@ class Prefs {
     final density = pick<String>('density', 'comfortable', isStr);
     final alarm = pick<String>('alarm', 'standard', isStr);
     final zone = j['lastZone'];
+    List<String> strList(String key) {
+      final raw = j[key];
+      if (raw is! List) return const <String>[];
+      return raw.whereType<String>().toList(growable: false);
+    }
+
     return Prefs(
       theme: const {'calm', 'editorial', 'friendly', 'focus'}.contains(theme) ? theme : 'calm',
       hour: hour == '12h' ? '12h' : '24h',
@@ -172,6 +193,9 @@ class Prefs {
       eveningRolloverTime: pick<String>('eveningRolloverTime', '20:30', isStr),
       briefingDismissedDate: j['briefingDismissedDate'] is String ? j['briefingDismissedDate'] as String : null,
       rolloverDismissedDate: j['rolloverDismissedDate'] is String ? j['rolloverDismissedDate'] as String : null,
+      mirrorDeviceCalendar: pick<bool>('mirrorDeviceCalendar', false, isBool),
+      mirroredCalendarIds: strList('mirroredCalendarIds'),
+      taskOrder: strList('taskOrder'),
     );
   }
 

@@ -19,12 +19,19 @@ class TaskGroups {
 
 const Map<String, int> _priRank = <String, int>{'high': 0, 'med': 1, 'low': 2};
 
-TaskGroups taskGroups(List<Item> items, String today) {
+TaskGroups taskGroups(List<Item> items, String today, {List<String> customOrder = const <String>[]}) {
   final tasks = items.where((i) => i.type == ItemType.task).toList();
   final open = tasks.where((i) => !i.done).toList();
+  final orderMap = <String, int>{
+    for (var i = 0; i < customOrder.length; i++) customOrder[i]: i,
+  };
+
   int byPri(Item a, Item b) {
     final c = (a.date ?? '9').compareTo(b.date ?? '9');
     if (c != 0) return c;
+    final oa = orderMap[a.id];
+    final ob = orderMap[b.id];
+    if (oa != null && ob != null) return oa.compareTo(ob);
     return (_priRank[a.pri ?? 'med'] ?? 1) - (_priRank[b.pri ?? 'med'] ?? 1);
   }
 

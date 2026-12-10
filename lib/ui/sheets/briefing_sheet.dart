@@ -15,7 +15,8 @@ class BriefingSheet extends ConsumerWidget {
     final actions = ref.read(appActionsProvider);
     final today = ref.watch(todayProvider);
     final items = itemsOrEmpty(ref.watch(itemsProvider));
-    final todayEvents = itemsOn(items, today).where((i) => i.type == ItemType.event).toList();
+    final calItems = ref.watch(calendarItemsProvider);
+    final todayEvents = itemsOn(calItems, today).where((i) => i.type == ItemType.event).toList();
     final dueTasks = items
         .where((i) => i.type == ItemType.task && !i.done && i.date != null && i.date!.compareTo(today) <= 0)
         .toList();

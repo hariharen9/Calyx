@@ -21,7 +21,7 @@ class MonthView extends ConsumerWidget {
     final hour = ref.watch(prefsProvider).value?.hour ?? '24h';
     final weekStart = ref.watch(prefsProvider).value?.week ?? 1;
     final today = ref.watch(todayProvider);
-    final items = itemsOrEmpty(ref.watch(itemsProvider));
+    final items = ref.watch(calendarItemsProvider);
     final now = ref.watch(clockProvider).now();
     final year = nav.calYear ?? now.year;
     final month = nav.calMonth ?? now.month;

@@ -8,6 +8,7 @@ import '../core/time/date_utils.dart';
 import '../data/models/focus_session.dart';
 import 'clock_providers.dart';
 import 'providers.dart';
+import 'scheduler_providers.dart';
 
 @immutable
 class FocusState {
@@ -34,7 +35,8 @@ class FocusState {
 
 class FocusController extends Notifier<FocusState> {
   Timer? _ticker;
-  int _lastTickMs = 0;
+  int _phaseStartedMs = 0;
+  int _elapsedBeforePhaseSec = 0;
 
   @override
   FocusState build() {
@@ -44,7 +46,7 @@ class FocusController extends Notifier<FocusState> {
 
   void _startTicker() {
     _ticker?.cancel();
-    _lastTickMs = ref.read(clockProvider).now().millisecondsSinceEpoch;
+    _phaseStartedMs = ref.read(clockProvider).now().millisecondsSinceEpoch;
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
   }
 
@@ -55,9 +57,8 @@ class FocusController extends Notifier<FocusState> {
       return;
     }
     final nowMs = ref.read(clockProvider).now().millisecondsSinceEpoch;
-    final deltaSec = ((nowMs - _lastTickMs) / 1000).round().clamp(1, 60);
-    _lastTickMs = nowMs;
-    final nextElapsed = state.elapsedSeconds + deltaSec;
+    final phaseSec = ((nowMs - _phaseStartedMs) ~/ 1000).clamp(0, 86400);
+    final nextElapsed = _elapsedBeforePhaseSec + phaseSec;
     final rem = (s.plannedSeconds - nextElapsed).clamp(0, s.plannedSeconds);
     state = FocusState(
       session: s.copyWith(actualSeconds: nextElapsed),
@@ -65,7 +66,66 @@ class FocusController extends Notifier<FocusState> {
       remainingSeconds: rem,
     );
     if (rem <= 0) {
-      complete();
+      complete(naturalFinish: true);
+    }
+  }
+
+  /// Syncs countdown with wall-clock time after the app resumes from background.
+  Future<void> resyncNow() async {
+    if (!state.running) return;
+    _onTick();
+  }
+
+  Future<void> _syncNotificationsRunning(FocusSession s, int remainingSeconds) async {
+    if (kIsWeb) return;
+    try {
+      final now = ref.read(clockProvider).now();
+      final endTime = now.add(Duration(seconds: remainingSeconds));
+      final notif = ref.read(notificationServiceProvider);
+      await notif.showFocusOngoing(
+        title: s.title,
+        paused: false,
+        endTime: endTime,
+        remainingSeconds: remainingSeconds,
+      );
+      await notif.scheduleFocusComplete(when: endTime, title: s.title);
+      final ringAlarm = ref.read(prefsProvider).value?.focusRingAlarm ?? true;
+      final alarms = ref.read(alarmServiceProvider);
+      if (ringAlarm) {
+        await alarms.scheduleFocusComplete(when: endTime, title: s.title);
+      } else {
+        await alarms.stopFocusComplete();
+      }
+    } on Object {
+      // Safe no-op in headless unit tests or unsupported hosts.
+    }
+  }
+
+  Future<void> _syncNotificationsPaused(FocusSession s, int remainingSeconds) async {
+    if (kIsWeb) return;
+    try {
+      final now = ref.read(clockProvider).now();
+      final notif = ref.read(notificationServiceProvider);
+      await notif.cancelFocusNotifications(keepCompletion: false);
+      await notif.showFocusOngoing(
+        title: s.title,
+        paused: true,
+        endTime: now,
+        remainingSeconds: remainingSeconds,
+      );
+      await ref.read(alarmServiceProvider).stopFocusComplete();
+    } on Object {
+      // Safe no-op in headless unit tests.
+    }
+  }
+
+  Future<void> _clearNotifications() async {
+    if (kIsWeb) return;
+    try {
+      await ref.read(notificationServiceProvider).cancelFocusNotifications();
+      await ref.read(alarmServiceProvider).stopFocusComplete();
+    } on Object {
+      // Safe no-op in headless unit tests.
     }
   }
 
@@ -77,6 +137,7 @@ class FocusController extends Notifier<FocusState> {
   }) async {
     if (state.active) await cancel();
     final now = ref.read(clockProvider).now();
+    _elapsedBeforePhaseSec = 0;
     final session = FocusSession(
       id: newId(),
       itemId: itemId,
@@ -96,22 +157,29 @@ class FocusController extends Notifier<FocusState> {
     );
     _startTicker();
     await ref.read(focusRepoProvider).upsert(session);
+    await _syncNotificationsRunning(session, minutes * 60);
   }
 
   Future<void> pause() async {
     final s = state.session;
     if (s == null || s.status != FocusStatus.running) return;
     _ticker?.cancel();
+    final nowMs = ref.read(clockProvider).now().millisecondsSinceEpoch;
+    final phaseSec = ((nowMs - _phaseStartedMs) ~/ 1000).clamp(0, 86400);
+    final totalElapsed = (_elapsedBeforePhaseSec + phaseSec).clamp(0, s.plannedSeconds);
+    _elapsedBeforePhaseSec = totalElapsed;
+    final rem = (s.plannedSeconds - totalElapsed).clamp(0, s.plannedSeconds);
     final updated = s.copyWith(
       status: FocusStatus.paused,
-      actualSeconds: state.elapsedSeconds,
+      actualSeconds: totalElapsed,
     );
     state = FocusState(
       session: updated,
-      remainingSeconds: state.remainingSeconds,
-      elapsedSeconds: state.elapsedSeconds,
+      remainingSeconds: rem,
+      elapsedSeconds: totalElapsed,
     );
     await ref.read(focusRepoProvider).upsert(updated);
+    await _syncNotificationsPaused(updated, rem);
   }
 
   Future<void> resume() async {
@@ -125,6 +193,7 @@ class FocusController extends Notifier<FocusState> {
     );
     _startTicker();
     await ref.read(focusRepoProvider).upsert(updated);
+    await _syncNotificationsRunning(updated, state.remainingSeconds);
   }
 
   Future<void> extend(int addMinutes) async {
@@ -139,12 +208,18 @@ class FocusController extends Notifier<FocusState> {
       elapsedSeconds: state.elapsedSeconds,
     );
     await ref.read(focusRepoProvider).upsert(updated);
+    if (updated.status == FocusStatus.running) {
+      await _syncNotificationsRunning(updated, nextRem);
+    } else if (updated.status == FocusStatus.paused) {
+      await _syncNotificationsPaused(updated, nextRem);
+    }
   }
 
-  Future<void> complete({bool markItemDone = false}) async {
+  Future<void> complete({bool markItemDone = false, bool naturalFinish = false}) async {
     final s = state.session;
     if (s == null) return;
     _ticker?.cancel();
+    _elapsedBeforePhaseSec = 0;
     final now = ref.read(clockProvider).now();
     final doneSession = s.copyWith(
       status: FocusStatus.completed,
@@ -157,12 +232,23 @@ class FocusController extends Notifier<FocusState> {
     if (markItemDone && s.itemId != null) {
       await ref.read(itemsRepoProvider).setDone(s.itemId!, true);
     }
+    if (naturalFinish) {
+      try {
+        await ref.read(notificationServiceProvider).cancelFocusNotifications(keepCompletion: false);
+        ref.read(hapticsProvider).buzz(const <int>[0, 120, 80, 180]);
+      } on Object {
+        // Ignore in tests.
+      }
+    } else {
+      await _clearNotifications();
+    }
   }
 
   Future<void> cancel() async {
     final s = state.session;
     if (s == null) return;
     _ticker?.cancel();
+    _elapsedBeforePhaseSec = 0;
     final now = ref.read(clockProvider).now();
     final canceled = s.copyWith(
       status: FocusStatus.canceled,
@@ -171,6 +257,7 @@ class FocusController extends Notifier<FocusState> {
     );
     state = const FocusState();
     await ref.read(focusRepoProvider).upsert(canceled);
+    await _clearNotifications();
   }
 }
 

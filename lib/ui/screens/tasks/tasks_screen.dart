@@ -96,14 +96,67 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       );
     }
 
-    Widget card(List<Item> list, {required String emptyIcon, required String emptyMessage}) {
+    Widget card(List<Item> list, {required String emptyIcon, required String emptyMessage, bool reorderable = false}) {
       if (list.isEmpty) return SurfaceCard(child: EmptyBox(icon: emptyIcon, message: emptyMessage));
+      final tomorrow = addKey(today, 1);
+
+      Widget taskCard(Item it) => SwipeTaskRow(
+            key: ValueKey<String>('swipe-${it.id}'),
+            done: it.done,
+            tomorrowLabel: it.date == tomorrow ? '+1d' : 'Tmrw',
+            onThresholdHaptic: () => actions.buzz(Haptics.tapSmall),
+            onComplete: () => _toggle(it, nav.taskTab),
+            onTomorrow: it.done
+                ? null
+                : () {
+                    final target = (it.date != null && it.date!.compareTo(tomorrow) >= 0)
+                        ? addKey(it.date!, 1)
+                        : tomorrow;
+                    actions.rolloverTask(it.id, nextDate: target);
+                  },
+            onFocus: it.done ? null : () => actions.openFocus(itemId: it.id, title: it.title),
+            child: SurfaceCard(child: row(it)),
+          );
+
+      final canReorder = reorderable && list.length > 1 && Overlay.maybeOf(context) != null;
+      if (canReorder) {
+        return ReorderableList(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: list.length,
+          onReorderItem: (oldIndex, newIndex) {
+            final ids = list.map((e) => e.id).toList();
+            if (newIndex == oldIndex || newIndex < 0 || newIndex >= ids.length) return;
+            final moved = ids.removeAt(oldIndex);
+            ids.insert(newIndex, moved);
+            actions.reorderTaskBucket(ids);
+          },
+          proxyDecorator: (child, index, animation) => DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(t.rLg),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(color: Color.fromRGBO(0, 0, 0, .18), offset: Offset(0, 10), blurRadius: 24, spreadRadius: -4),
+              ],
+            ),
+            child: child,
+          ),
+          itemBuilder: (context, i) => Padding(
+            key: ValueKey<String>('reord-${list[i].id}'),
+            padding: EdgeInsets.only(top: i > 0 ? 10 : 0),
+            child: ReorderableDelayedDragStartListener(
+              index: i,
+              child: taskCard(list[i]),
+            ),
+          ),
+        );
+      }
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           for (var i = 0; i < list.length; i++) ...<Widget>[
             if (i > 0) const SizedBox(height: 10),
-            SurfaceCard(child: row(list[i])),
+            taskCard(list[i]),
           ],
         ],
       );
@@ -123,11 +176,11 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
               children: <Widget>[
                 if (od.isNotEmpty) ...<Widget>[
                   const SectionHead('Overdue'),
-                  card(od, emptyIcon: 'tasks', emptyMessage: 'You are all caught up for today.'),
+                  card(od, emptyIcon: 'tasks', emptyMessage: 'You are all caught up for today.', reorderable: true),
                 ],
                 if (td.isNotEmpty) ...<Widget>[
                   SectionHead(od.isNotEmpty ? 'Due today' : 'Today'),
-                  card(td, emptyIcon: 'tasks', emptyMessage: 'You are all caught up for today.'),
+                  card(td, emptyIcon: 'tasks', emptyMessage: 'You are all caught up for today.', reorderable: true),
                 ],
               ],
             );
@@ -146,13 +199,13 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 for (final d in days) ...<Widget>[
                   SectionHead(dayLabel(d, today: today)),
                   card(g.upcoming.where((x) => x.date == d).toList(),
-                      emptyIcon: 'tasks', emptyMessage: 'Nothing scheduled ahead.'),
+                      emptyIcon: 'tasks', emptyMessage: 'Nothing scheduled ahead.', reorderable: true),
                 ],
               ],
             );
           }
         case TaskTab.anytime:
-          body = card(g.anytime, emptyIcon: 'tasks', emptyMessage: 'No open-ended tasks. Add one below.');
+          body = card(g.anytime, emptyIcon: 'tasks', emptyMessage: 'No open-ended tasks. Add one below.', reorderable: true);
         case TaskTab.done:
           body = card(g.done, emptyIcon: 'check', emptyMessage: 'Completed tasks will land here.');
       }

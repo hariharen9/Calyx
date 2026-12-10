@@ -11,7 +11,7 @@ class HeroCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = itemsOrEmpty(ref.watch(itemsProvider));
+    final items = ref.watch(calendarItemsProvider);
     final prefs = ref.watch(prefsProvider).value;
     final hour = prefs?.hour ?? '24h';
     final now = ref.watch(clockTickProvider).value ?? ref.watch(clockProvider).now();

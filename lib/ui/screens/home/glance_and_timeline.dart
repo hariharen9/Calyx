@@ -69,7 +69,7 @@ class _GlanceCardState extends ConsumerState<GlanceCard> {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final items = itemsOrEmpty(ref.watch(itemsProvider));
+    final items = ref.watch(calendarItemsProvider);
     final prefs = ref.watch(prefsProvider).value;
     final hour = prefs?.hour ?? '24h';
     final actions = ref.read(appActionsProvider);
@@ -643,7 +643,7 @@ class TimelineCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(clockTickProvider).value ?? ref.watch(clockProvider).now();
-    final items = itemsOrEmpty(ref.watch(itemsProvider));
+    final items = ref.watch(calendarItemsProvider);
     final hour = ref.watch(prefsProvider).value?.hour ?? '24h';
     final compact = context.compactDensity;
     final k = ymd(now);

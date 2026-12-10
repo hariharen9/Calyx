@@ -27,7 +27,7 @@ class WeekView extends ConsumerWidget {
     final weekStart = prefs?.week ?? 1;
     final hour = prefs?.hour ?? '24h';
     final today = ref.watch(todayProvider);
-    final items = itemsOrEmpty(ref.watch(itemsProvider));
+    final items = ref.watch(calendarItemsProvider);
     final now = ref.watch(clockProvider).now();
     final sel = nav.selected ?? today;
     final sd = pd(sel);

@@ -14,7 +14,7 @@ class AgendaView extends ConsumerWidget {
     final t = context.t;
     final nav = ref.watch(navProvider);
     final actions = ref.read(appActionsProvider);
-    final items = itemsOrEmpty(ref.watch(itemsProvider));
+    final items = ref.watch(calendarItemsProvider);
     final hour = ref.watch(prefsProvider).value?.hour ?? '24h';
     final today = ref.watch(todayProvider);
     final compact = context.compactDensity;
@@ -110,13 +110,29 @@ class AgendaView extends ConsumerWidget {
                         children: <Widget>[
                           for (var j = 0; j < its.length; j++)
                             its[j].type == ItemType.task
-                                ? TaskRowView(
-                                    item: its[j],
-                                    today: today,
-                                    compact: compact,
-                                    showTopBorder: j > 0,
-                                    onToggle: () => actions.toggleTask(its[j].id),
-                                    onTap: () => actions.openItem(its[j].id, date: k),
+                                ? SwipeTaskRow(
+                                    key: ValueKey<String>('ag-swipe-${its[j].id}-$k'),
+                                    done: its[j].done,
+                                    borderRadius: BorderRadius.zero,
+                                    onThresholdHaptic: () => actions.buzz(Haptics.tapSmall),
+                                    onComplete: () => actions.toggleTask(its[j].id),
+                                    onTomorrow: its[j].done
+                                        ? null
+                                        : () {
+                                            final next = addKey(k, 1);
+                                            actions.rolloverTask(its[j].id, nextDate: next);
+                                          },
+                                    onFocus: its[j].done
+                                        ? null
+                                        : () => actions.openFocus(itemId: its[j].id, title: its[j].title),
+                                    child: TaskRowView(
+                                      item: its[j],
+                                      today: today,
+                                      compact: compact,
+                                      showTopBorder: j > 0,
+                                      onToggle: () => actions.toggleTask(its[j].id),
+                                      onTap: () => actions.openItem(its[j].id, date: k),
+                                    ),
                                   )
                                 : ItemRow(
                                     item: its[j],

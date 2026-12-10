@@ -12,8 +12,9 @@ class ItemSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final item = ref.watch(itemByIdProvider(itemId));
+    final item = ref.watch(itemByIdProvider(itemId)) ?? ref.watch(mirroredEventByIdProvider(itemId));
     if (item == null) return const SizedBox.shrink();
+    final mirrored = isMirroredItem(item);
     final actions = ref.read(appActionsProvider);
     final t = context.t;
     final nav = ref.watch(navProvider);
@@ -100,6 +101,18 @@ class ItemSheet extends ConsumerWidget {
                                   style: context.tx.body(11.5, weight: FontWeight.w700, color: color),
                                 ),
                               ),
+                              if (mirrored)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: t.accentSoft,
+                                    borderRadius: BorderRadius.circular(t.rPill),
+                                  ),
+                                  child: Text(
+                                    'Device calendar · Read-only',
+                                    style: context.tx.body(11.5, weight: FontWeight.w700, color: t.accent),
+                                  ),
+                                ),
                               if (isTask && item.done)
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -176,60 +189,107 @@ class ItemSheet extends ConsumerWidget {
                   SurfaceCard(
                     child: Column(
                       children: <Widget>[
-                        for (var i = 0; i < subs.length; i++)
-                          _SubRow(item: item, index: i, total: subs.length),
+                        if (subs.length > 1 && Overlay.maybeOf(context) != null)
+                          ReorderableList(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: subs.length,
+                            onReorderItem: (oldIndex, newIndex) {
+                              actions.moveSub(item.id, oldIndex, newIndex);
+                            },
+                            proxyDecorator: (child, index, animation) => DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: t.surface,
+                                borderRadius: BorderRadius.circular(t.rMd),
+                                boxShadow: const <BoxShadow>[
+                                  BoxShadow(color: Color.fromRGBO(0, 0, 0, .14), offset: Offset(0, 8), blurRadius: 20),
+                                ],
+                              ),
+                              child: child,
+                            ),
+                            itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
+                              key: ValueKey<String>('sub-${item.id}-$i-${subs[i].t}'),
+                              index: i,
+                              child: _SubRow(item: item, index: i, total: subs.length),
+                            ),
+                          )
+                        else
+                          for (var i = 0; i < subs.length; i++)
+                            _SubRow(item: item, index: i, total: subs.length),
                         _AddSubRow(itemId: item.id),
                       ],
                     ),
                   ),
                 ],
                 const SizedBox(height: 16),
-                Row(
-                  children: <Widget>[
-                    if (isTask) ...<Widget>[
-                      Expanded(
-                        child: CalyxButton(
-                          label: item.done ? 'Reopen' : 'Done',
-                          onTap: () {
-                            ref.read(navProvider.notifier).closeSheet();
-                            actions.setItemDone(item.id, !item.done);
-                          },
-                        ),
+                if (mirrored)
+                  CalyxButton(
+                    label: 'Copy to Calyx',
+                    icon: 'plus',
+                    onTap: () => actions.saveItem(
+                      Item(
+                        id: newId(),
+                        type: item.type,
+                        title: item.title,
+                        date: item.date,
+                        start: item.start,
+                        end: item.end,
+                        allDay: item.allDay,
+                        loc: item.loc,
+                        notes: item.notes,
+                        k: item.k,
                       ),
-                      const SizedBox(width: 8),
-                      if (!item.done) ...<Widget>[
+                      message: 'Copied to Calyx',
+                    ),
+                  )
+                else ...<Widget>[
+                  Row(
+                    children: <Widget>[
+                      if (isTask) ...<Widget>[
                         Expanded(
                           child: CalyxButton(
-                            label: 'Focus',
-                            kind: BtnKind.secondary,
-                            icon: 'clock',
+                            label: item.done ? 'Reopen' : 'Done',
                             onTap: () {
                               ref.read(navProvider.notifier).closeSheet();
-                              actions.openFocus(itemId: item.id, title: item.title);
+                              actions.setItemDone(item.id, !item.done);
                             },
                           ),
                         ),
                         const SizedBox(width: 8),
+                        if (!item.done) ...<Widget>[
+                          Expanded(
+                            child: CalyxButton(
+                              label: 'Focus',
+                              kind: BtnKind.secondary,
+                              icon: 'clock',
+                              onTap: () {
+                                ref.read(navProvider.notifier).closeSheet();
+                                actions.openFocus(itemId: item.id, title: item.title);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
                       ],
-                    ],
-                    Expanded(
-                      child: CalyxButton(
-                        label: 'Edit',
-                        kind: BtnKind.secondary,
-                        icon: 'edit',
-                        onTap: () => actions.editItem(item),
+                      Expanded(
+                        child: CalyxButton(
+                          label: 'Edit',
+                          kind: BtnKind.secondary,
+                          icon: 'edit',
+                          onTap: () => actions.editItem(item),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                CalyxButton(
-                  label: 'Delete${item.repeat != null ? ' series' : ''}',
-                  kind: BtnKind.danger,
-                  small: true,
-                  icon: 'trash',
-                  onTap: () => actions.deleteItem(item.id),
-                ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  CalyxButton(
+                    label: 'Delete${item.repeat != null ? ' series' : ''}',
+                    kind: BtnKind.danger,
+                    small: true,
+                    icon: 'trash',
+                    onTap: () => actions.deleteItem(item.id),
+                  ),
+                ],
               ],
             ),
           ),

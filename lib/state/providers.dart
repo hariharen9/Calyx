@@ -77,7 +77,8 @@ final reduceMotionProvider = Provider<bool>((ref) {
 final taskGroupsProvider = Provider<AsyncValue<TaskGroups>>((ref) {
   final today = ref.watch(todayProvider);
   final items = ref.watch(itemsProvider);
-  return items.whenData((list) => taskGroups(list, today));
+  final order = ref.watch(prefsProvider).value?.taskOrder ?? const <String>[];
+  return items.whenData((list) => taskGroups(list, today, customOrder: order));
 });
 
 class LogWithStats {

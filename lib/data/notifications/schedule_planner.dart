@@ -28,7 +28,7 @@ class PlannedAlert {
   final String itemId;
   final String date;
 
-  /// `event|task|reminder|birthday`.
+  /// `event|task|reminder|birthday|briefing|rollover|focus`.
   final String kind;
   final bool loud;
 
@@ -133,6 +133,59 @@ List<PlannedAlert> planAlerts(
         date: k,
         kind: item.type.name,
         loud: isLoud,
+      ));
+    }
+  }
+
+  // Morning Briefing & Evening Rollover ritual alerts (up to 14 days ahead).
+  final ritualHorizon = horizonDays < 14 ? horizonDays : 14;
+  if (prefs.morningBriefingEnabled) {
+    final openDue = items
+        .where((i) => i.type == ItemType.task && !i.done && i.date != null && i.date!.compareTo(today) <= 0)
+        .length;
+    for (var i = 0; i <= ritualHorizon; i++) {
+      final k = addKey(today, i);
+      if (k == today && prefs.briefingDismissedDate == today) continue;
+      final when = atTime(k, prefs.morningBriefingTime);
+      if (!when.isAfter(now)) continue;
+      final dayEvs = items.where((x) => x.type == ItemType.event && occursOn(x, k)).length;
+      final body = i == 0
+          ? '$dayEvs ${dayEvs == 1 ? 'event' : 'events'} · $openDue open ${openDue == 1 ? 'task' : 'tasks'} ready'
+          : 'Tap to review your plan for the day';
+      out.add(PlannedAlert(
+        id: notificationId('ritual_briefing', k, 'briefing'),
+        when: when,
+        title: 'Morning briefing',
+        body: body,
+        itemId: 'ritual_briefing',
+        date: k,
+        kind: 'briefing',
+        loud: false,
+      ));
+    }
+  }
+
+  if (prefs.eveningRolloverEnabled) {
+    for (var i = 0; i <= ritualHorizon; i++) {
+      final k = addKey(today, i);
+      if (k == today && prefs.rolloverDismissedDate == today) continue;
+      final when = atTime(k, prefs.eveningRolloverTime);
+      if (!when.isAfter(now)) continue;
+      final openForDay = items
+          .where((x) => x.type == ItemType.task && !x.done && x.date != null && x.date!.compareTo(k) <= 0)
+          .length;
+      if (i == 0 && openForDay == 0) continue;
+      out.add(PlannedAlert(
+        id: notificationId('ritual_rollover', k, 'rollover'),
+        when: when,
+        title: 'Evening rollover',
+        body: i == 0
+            ? '$openForDay open ${openForDay == 1 ? 'task' : 'tasks'} — wrap up or move to tomorrow'
+            : 'Review unfinished tasks and close out your day',
+        itemId: 'ritual_rollover',
+        date: k,
+        kind: 'rollover',
+        loud: false,
       ));
     }
   }

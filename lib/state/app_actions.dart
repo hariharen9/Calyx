@@ -587,6 +587,18 @@ class AppActions {
         );
       });
 
+  Future<void> reorderTaskBucket(List<String> bucketIds) async {
+    if (bucketIds.isEmpty) return;
+    buzz(Haptics.tapSmall);
+    final current = List<String>.of(ref.read(prefsRepoProvider).current.taskOrder);
+    final bucketSet = bucketIds.toSet();
+    final filtered = current.where((id) => !bucketSet.contains(id)).toList();
+    final updated = <String>[...filtered, ...bucketIds];
+    // Cap persisted order list to avoid unbounded growth over years.
+    final trimmed = updated.length > 250 ? updated.sublist(updated.length - 250) : updated;
+    await setPrefer((p) => p.copyWith(taskOrder: trimmed));
+  }
+
   Future<void> rolloverAllRemaining(List<Item> remaining, String targetDate) => guard(() async {
         if (remaining.isEmpty) return;
         final prev = <String, String?>{for (final it in remaining) it.id: it.date};

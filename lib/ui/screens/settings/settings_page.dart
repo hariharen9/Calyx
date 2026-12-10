@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,6 +90,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               onChanged: (v) => actions.setPrefer((p) => p.copyWith(hour: v)),
                             ),
                           ),
+                          if (!kIsWeb) _DeviceCalendarMirrorRows(prefs: prefs),
                         ],
                       ),
                     ),
@@ -176,6 +178,125 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               themeId: prefs.theme,
               onPick: (id) => revealToTheme(ref, id, Offset.zero),
               onStart: () => setState(() => _welcome = false),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _DeviceCalendarMirrorRows extends ConsumerWidget {
+  const _DeviceCalendarMirrorRows({required this.prefs});
+  final Prefs prefs;
+
+  Future<void> _toggleMirror(WidgetRef ref, bool enable) async {
+    final actions = ref.read(appActionsProvider);
+    if (!enable) {
+      await actions.setPrefer((p) => p.copyWith(mirrorDeviceCalendar: false));
+      return;
+    }
+    final svc = ref.read(deviceCalendarServiceProvider);
+    final ok = await svc.hasPermission() || await svc.requestPermission();
+    if (!ok) {
+      actions.toast('Calendar permission is needed to mirror device events');
+      return;
+    }
+    await actions.setPrefer((p) => p.copyWith(mirrorDeviceCalendar: true));
+    ref.read(deviceCalendarRefreshProvider.notifier).bump();
+    actions.toast('Device calendars mirrored');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
+    final actions = ref.read(appActionsProvider);
+    final calsAsync = prefs.mirrorDeviceCalendar ? ref.watch(deviceCalendarsProvider) : null;
+    final selected = prefs.mirroredCalendarIds;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Srow(
+          title: 'Mirror device calendars',
+          sub: 'Read-only Google & phone events in Home, Calendar and Briefing',
+          trailing: ToggleSwitch(
+            value: prefs.mirrorDeviceCalendar,
+            onChanged: (v) => _toggleMirror(ref, v),
+          ),
+          onTap: () => _toggleMirror(ref, !prefs.mirrorDeviceCalendar),
+        ),
+        if (prefs.mirrorDeviceCalendar)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+            child: calsAsync!.when(
+              loading: () => Text('Loading calendars...', style: context.tx.srowSmall),
+              error: (_, _) => Text('Could not read calendars', style: context.tx.srowSmall),
+              data: (cals) {
+                if (cals.isEmpty) {
+                  return Row(
+                    children: <Widget>[
+                      Expanded(child: Text('No device calendars found', style: context.tx.srowSmall)),
+                      CalyxChip(
+                        label: 'Refresh',
+                        selected: false,
+                        onTap: () => ref.read(deviceCalendarRefreshProvider.notifier).bump(),
+                      ),
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            selected.isEmpty ? 'Showing all visible calendars' : '${selected.length} selected',
+                            style: context.tx.srowSmall,
+                          ),
+                        ),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            ref.read(deviceCalendarRefreshProvider.notifier).bump();
+                            actions.toast('Calendars refreshed');
+                          },
+                          child: Text(
+                            'Refresh',
+                            style: context.tx.body(12.5, weight: FontWeight.w700, color: t.accent),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: <Widget>[
+                        CalyxChip(
+                          label: 'All',
+                          selected: selected.isEmpty,
+                          onTap: () => actions.setPrefer((p) => p.copyWith(mirroredCalendarIds: const <String>[])),
+                        ),
+                        for (final c in cals)
+                          CalyxChip(
+                            label: c.name,
+                            selected: selected.contains(c.id),
+                            onTap: () {
+                              final next = List<String>.of(selected);
+                              if (next.contains(c.id)) {
+                                next.remove(c.id);
+                              } else {
+                                next.add(c.id);
+                              }
+                              actions.setPrefer((p) => p.copyWith(mirroredCalendarIds: next));
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
             ),
           ),
       ],
