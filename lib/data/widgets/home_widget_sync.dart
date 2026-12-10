@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 import '../../core/theme/tokens.dart';
@@ -131,6 +132,7 @@ class HomeWidgetBridge {
   static const MethodChannel channel = MethodChannel('calyx.widgets');
 
   static Future<void> syncSnapshot(Map<String, Object?> snapshot) async {
+    if (kIsWeb) return;
     try {
       await channel.invokeMethod<void>('syncSnapshot', jsonEncode(snapshot));
     } on Object {
@@ -139,6 +141,7 @@ class HomeWidgetBridge {
   }
 
   static Future<List<String>> consumePendingToggles() async {
+    if (kIsWeb) return const <String>[];
     try {
       final list = await channel.invokeListMethod<String>('consumePendingToggles');
       return list ?? const <String>[];
@@ -148,6 +151,7 @@ class HomeWidgetBridge {
   }
 
   static Future<Map<String, String>?> consumeLaunchAction() async {
+    if (kIsWeb) return null;
     try {
       final res = await channel.invokeMapMethod<String, String>('consumeLaunchAction');
       return res;

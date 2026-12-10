@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import '../../core/theme/motion.dart';
@@ -102,7 +103,9 @@ class _SheetLayerState extends State<SheetLayer> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final t = context.t;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final height = MediaQuery.sizeOf(context).height;
+    final size = MediaQuery.sizeOf(context);
+    final height = size.height;
+    final isWideWeb = kIsWeb && size.width >= 760;
     return AnimatedBuilder(
       animation: _c,
       builder: (context, child) {
@@ -114,28 +117,49 @@ class _SheetLayerState extends State<SheetLayer> with SingleTickerProviderStateM
               onTap: dismiss,
               child: ColoredBox(color: t.backdrop.withValues(alpha: t.backdrop.a * v)),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: keyboard,
-              child: Transform.translate(
-                offset: Offset(0, (1 - v) * (height * widget.maxHeightFactor + 60) + _dy),
-                child: child,
+            if (isWideWeb)
+              Center(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: keyboard, left: 24, right: 24),
+                  child: Transform.scale(
+                    scale: 0.96 + 0.04 * v,
+                    child: Opacity(opacity: v, child: child),
+                  ),
+                ),
+              )
+            else
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: keyboard,
+                child: Transform.translate(
+                  offset: Offset(0, (1 - v) * (height * widget.maxHeightFactor + 60) + _dy),
+                  child: child,
+                ),
               ),
-            ),
           ],
         );
       },
       child: GestureDetector(
-        onVerticalDragUpdate: _onDragUpdate,
-        onVerticalDragEnd: _onDragEnd,
+        onVerticalDragUpdate: isWideWeb ? null : _onDragUpdate,
+        onVerticalDragEnd: isWideWeb ? null : _onDragEnd,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: (height - keyboard) * widget.maxHeightFactor),
+          constraints: BoxConstraints(
+            maxWidth: isWideWeb ? 560 : double.infinity,
+            maxHeight: (height - keyboard) * (isWideWeb ? 0.86 : widget.maxHeightFactor),
+          ),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: t.bg,
-              border: t.bw > 0 ? Border(top: BorderSide(color: t.line, width: t.bw)) : null,
-              borderRadius: sheetTopRadius(t),
+              border: t.bw > 0
+                  ? (isWideWeb ? Border.all(color: t.line, width: t.bw) : Border(top: BorderSide(color: t.line, width: t.bw)))
+                  : null,
+              borderRadius: isWideWeb ? BorderRadius.circular(t.rLg) : sheetTopRadius(t),
+              boxShadow: isWideWeb
+                  ? const <BoxShadow>[
+                      BoxShadow(color: Color.fromRGBO(0, 0, 0, .28), offset: Offset(0, 24), blurRadius: 60, spreadRadius: -14),
+                    ]
+                  : null,
             ),
             child: widget.child,
           ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'shell_exports.dart';
@@ -10,6 +11,7 @@ import 'package:calyx/data/widgets/home_widget_sync.dart';
 import 'package:calyx/state/account_providers.dart';
 import 'package:calyx/state/scheduler_providers.dart';
 import 'focus_pill.dart';
+import 'web_sidebar.dart';
 
 /// Tabs, overlays, dock host and the Android back stack (PLAN.md 3.A).
 class AppShell extends ConsumerStatefulWidget {
@@ -168,6 +170,7 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
     if (page == null) _lastPage = null;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final kb = MediaQuery.viewInsetsOf(context).bottom;
+    final isWideWeb = kIsWeb && MediaQuery.sizeOf(context).width >= 760;
     final tasksTab = nav.tab == Tab.tasks;
     final quickRaisedByKb = kb > 0 && tasksTab && page == null && nav.sheet == null && !nav.commandOpen;
     final quickBottom = quickRaisedByKb ? kb + 10 : 92 + bottom;
@@ -185,82 +188,160 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
       }
     }
 
-    final main = Stack(
-      children: <Widget>[
-        Positioned.fill(
-          child: SingleChildScrollView(
-            controller: view,
-            padding: EdgeInsets.fromLTRB(16, 4, 16, 150 + math.max(bottom, kb)),
-            child: screen(),
-          ),
-        ),
-        AnimatedPositioned(
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          left: 12,
-          right: 12,
-          bottom: quickBottom,
-          child: QuickAddBar(
-            controller: quick,
-            focusNode: quickFocus,
-            visible: tasksTab,
-            onAdd: (raw) {
-              if (raw.trim().isEmpty) return;
-              actions.quickAdd(raw);
-            },
-          ),
-        ),
-        Positioned(
-          left: 16,
-          bottom: (tasksTab ? (quickRaisedByKb ? kb + 72 : 154) : 92) + (quickRaisedByKb ? 0 : bottom),
-          child: const FocusPill(),
-        ),
-        AnimatedPositioned(
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 350),
-          curve: Motion.spring,
-          right: 21,
-          bottom: (tasksTab ? (quickRaisedByKb ? kb + 72 : 154) : 90) + (quickRaisedByKb ? 0 : bottom),
-          child: CommandFab(
-            onTap: () => navCtl.setCommand(true),
-            onHaptic: () => actions.buzz(Haptics.tapTab),
-          ),
-        ),
-        Positioned(
-          left: 12,
-          right: 12,
-          bottom: 14 + bottom,
-          child: Dock(
-            tab: nav.tab,
-            onTab: (t) {
+    Widget pageBody(PageRouteState p) => switch (p.kind) {
+          PageKind.settings => const SettingsPage(),
+          PageKind.log => LogPage(logId: p.logId ?? ''),
+          PageKind.insights => const InsightsPage(),
+        };
+
+    final Widget baseContent;
+    if (isWideWeb) {
+      baseContent = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          WebSidebar(
+            activeTab: nav.tab,
+            activePage: page?.kind,
+            onSelectTab: (t) {
               navCtl.go(t);
-              if (view.hasClients) view.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+              if (view.hasClients) view.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
             },
-            onFab: () => actions.compose(type: tasksTab ? ItemType.task : null),
-            onHaptic: () => actions.buzz(Haptics.tapTab),
+            onOpenPage: navCtl.openPage,
+            onClosePage: navCtl.closePage,
+            onNew: () => actions.compose(type: tasksTab ? ItemType.task : null),
+            onCommand: () => navCtl.setCommand(true),
           ),
+          Expanded(
+            child: Stack(
+              children: <Widget>[
+                if (page != null)
+                  Positioned.fill(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 960),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                          child: pageBody(page),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Positioned.fill(
+                    child: SingleChildScrollView(
+                      controller: view,
+                      padding: EdgeInsets.fromLTRB(32, 20, 32, tasksTab ? 104 : 40),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 960),
+                          child: screen(),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (tasksTab && page == null)
+                  Positioned(
+                    left: 32,
+                    right: 32,
+                    bottom: 20,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 960),
+                        child: QuickAddBar(
+                          controller: quick,
+                          focusNode: quickFocus,
+                          visible: true,
+                          onAdd: (raw) {
+                            if (raw.trim().isEmpty) return;
+                            actions.quickAdd(raw);
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      );
+    } else {
+      baseContent = SafeArea(
+        bottom: false,
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: SingleChildScrollView(
+                controller: view,
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 150 + math.max(bottom, kb)),
+                child: screen(),
+              ),
+            ),
+            AnimatedPositioned(
+              duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              left: 12,
+              right: 12,
+              bottom: quickBottom,
+              child: QuickAddBar(
+                controller: quick,
+                focusNode: quickFocus,
+                visible: tasksTab,
+                onAdd: (raw) {
+                  if (raw.trim().isEmpty) return;
+                  actions.quickAdd(raw);
+                },
+              ),
+            ),
+            Positioned(
+              left: 16,
+              bottom: (tasksTab ? (quickRaisedByKb ? kb + 72 : 154) : 92) + (quickRaisedByKb ? 0 : bottom),
+              child: const FocusPill(),
+            ),
+            AnimatedPositioned(
+              duration: reduce ? Duration.zero : const Duration(milliseconds: 350),
+              curve: Motion.spring,
+              right: 21,
+              bottom: (tasksTab ? (quickRaisedByKb ? kb + 72 : 154) : 90) + (quickRaisedByKb ? 0 : bottom),
+              child: CommandFab(
+                onTap: () => navCtl.setCommand(true),
+                onHaptic: () => actions.buzz(Haptics.tapTab),
+              ),
+            ),
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 14 + bottom,
+              child: Dock(
+                tab: nav.tab,
+                onTab: (t) {
+                  navCtl.go(t);
+                  if (view.hasClients) view.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+                },
+                onFab: () => actions.compose(type: tasksTab ? ItemType.task : null),
+                onHaptic: () => actions.buzz(Haptics.tapTab),
+              ),
+            ),
+          ],
         ),
-      ],
-    );
+      );
+    }
 
     return Stack(
       children: <Widget>[
         Positioned.fill(
           child: Container(
             color: t.bg,
-            child: SafeArea(bottom: false, child: main),
+            child: baseContent,
           ),
         ),
-        if (page != null)
+        if (page != null && !isWideWeb)
           Positioned.fill(
             child: PageLayer(
               key: ValueKey<int>(page.countKey),
-              child: SafeArea(
-                child: switch (page.kind) {
-                  PageKind.settings => const SettingsPage(),
-                  PageKind.log => LogPage(logId: page.logId ?? ''),
-                  PageKind.insights => const InsightsPage(),
-                },
-              ),
+              child: SafeArea(child: pageBody(page)),
             ),
           ),
         if (nav.commandOpen) const Positioned.fill(child: CommandBar(key: ValueKey<String>('cmd'))),

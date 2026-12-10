@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -23,6 +24,15 @@ class PermissionHealth {
   final PermissionHandler _handler;
 
   Future<List<HealthCheck>> check() async {
+    if (kIsWeb) {
+      return const <HealthCheck>[
+        HealthCheck(
+          title: 'Browser notifications',
+          detail: 'Background alarms & exact scheduling are only available on Android.',
+          ok: true,
+        ),
+      ];
+    }
     final results = <HealthCheck>[];
 
     final notifications = await _handler.notifications;

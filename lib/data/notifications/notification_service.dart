@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -47,6 +47,7 @@ class NotificationScheduler {
 
   /// Rebuilds the schedule for [alerts]; loud alerts go to the alarm service.
   Future<void> apply(List<PlannedAlert> alerts, Prefs prefs) async {
+    if (kIsWeb) return;
     if (_busy) {
       _again = true;
       return;

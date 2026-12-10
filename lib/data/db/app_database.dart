@@ -1,10 +1,6 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:drift_flutter/drift_flutter.dart';
-import 'package:path_provider/path_provider.dart';
 
+import 'db_open_stub.dart' if (dart.library.io) 'db_open_io.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -19,11 +15,11 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_open());
 
   /// In-memory database for tests.
-  AppDatabase.memory() : super(NativeDatabase.memory());
+  AppDatabase.memory() : super(memoryExecutor());
 
   /// A database backed by [file]; used by the integration test to prove
   /// persistence across a restart.
-  AppDatabase.onFile(File file) : super(NativeDatabase(file));
+  AppDatabase.onFile(Object file) : super(fileExecutor(file));
 
   @override
   int get schemaVersion => 2;
@@ -56,15 +52,4 @@ class AppDatabase extends _$AppDatabase {
   }
 }
 
-QueryExecutor _open() {
-  return driftDatabase(
-    name: 'calyx',
-    native: DriftNativeOptions(
-      shareAcrossIsolates: true,
-      databaseDirectory: getApplicationSupportDirectory,
-    ),
-  );
-}
-
-/// Unused import guards for platforms without path_provider support.
-Future<Directory> fallbackDir() => getApplicationSupportDirectory();
+QueryExecutor _open() => openDefaultExecutor();

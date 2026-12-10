@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,22 +21,26 @@ import 'state/scheduler_providers.dart';
 /// still opens.
 Future<void> bootstrap({DateTime? freezeClock}) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+  if (!kIsWeb) {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+  }
 
   final prefs = await SharedPrefsRepo.open();
   final db = AppDatabase();
 
-  final notifications = NotificationService(clock: Clock());
-  final alarms = AlarmService(clock: Clock());
-  try {
-    await notifications.init();
-    await alarms.init();
-  } on MissingPluginException {
-    // Desktop/test host: notifications are simply unavailable.
+  final notifications = NotificationService(clock: const Clock());
+  final alarms = AlarmService(clock: const Clock());
+  if (!kIsWeb) {
+    try {
+      await notifications.init();
+      await alarms.init();
+    } on MissingPluginException {
+      // Desktop/test host: notifications are simply unavailable.
+    }
   }
 
   runApp(
@@ -53,11 +58,13 @@ Future<void> bootstrap({DateTime? freezeClock}) async {
 
   // After the first frame: schedule the daily refresh. The schedule itself is
   // rebuilt whenever the item stream first emits (see AppShell).
-  WidgetsBinding.instance.addPostFrameCallback((_) async {
-    try {
-      await scheduleDailyRefresh();
-    } on MissingPluginException {
-      // No platform scheduler on this host.
-    }
-  });
+  if (!kIsWeb) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await scheduleDailyRefresh();
+      } on MissingPluginException {
+        // No platform scheduler on this host.
+      }
+    });
+  }
 }

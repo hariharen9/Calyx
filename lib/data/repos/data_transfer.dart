@@ -1,10 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:icalendar_parser/icalendar_parser.dart' as ical;
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/ids.dart';
 import '../models/countdown.dart';
@@ -13,18 +9,14 @@ import '../models/log_models.dart';
 import '../models/prefs.dart';
 import 'backup_service.dart';
 import 'ics_service.dart';
+import 'share_helper_stub.dart' if (dart.library.io) 'share_helper_io.dart';
 
 /// Reads and writes files for Settings → Your data.
 class FileIo {
   const FileIo();
 
-  /// Writes [contents] to a temp file and opens the share sheet.
-  Future<void> share(String fileName, String contents, String mime) async {
-    final dir = await getTemporaryDirectory();
-    final path = '${dir.path}/$fileName';
-    await File(path).writeAsString(contents);
-    await SharePlus.instance.share(ShareParams(files: <XFile>[XFile(path, mimeType: mime)], subject: 'Calyx'));
-  }
+  /// Writes [contents] to a temp file and opens the share sheet (or downloads on web).
+  Future<void> share(String fileName, String contents, String mime) => shareTextFile(fileName, contents, mime);
 
   /// Opens the picker; returns the file text or null when cancelled.
   Future<String?> pick(List<String> extensions) async {

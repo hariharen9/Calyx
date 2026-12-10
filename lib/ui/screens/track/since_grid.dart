@@ -12,7 +12,6 @@ class SinceGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final actions = ref.read(appActionsProvider);
     final logs = ref.watch(logsWithStatsProvider).toList()..sort((a, b) => b.stats.ratio.compareTo(a.stats.ratio));
-    final width = (MediaQuery.sizeOf(context).width - 32 - 12) / 2;
     if (logs.isEmpty) {
       return SurfaceCard(
         child: EmptyBox(
@@ -22,18 +21,25 @@ class SinceGrid extends ConsumerWidget {
         ),
       );
     }
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: <Widget>[
-        for (var i = 0; i < logs.length; i++)
-          Staggered(
-            key: ValueKey<String>('log-${logs[i].def.id}-$i'),
-            index: i + 2,
-            child: SizedBox(width: width, child: LogCard(entry: logs[i])),
-          ),
-        DashedAddCard(width: width, height: 176, onTap: actions.newLog),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final avail = constraints.maxWidth.isFinite ? constraints.maxWidth : (MediaQuery.sizeOf(context).width - 32);
+        final cols = avail >= 840 ? 4 : (avail >= 600 ? 3 : 2);
+        final width = (avail - 12 * (cols - 1)) / cols;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: <Widget>[
+            for (var i = 0; i < logs.length; i++)
+              Staggered(
+                key: ValueKey<String>('log-${logs[i].def.id}-$i'),
+                index: i + 2,
+                child: SizedBox(width: width, child: LogCard(entry: logs[i])),
+              ),
+            DashedAddCard(width: width, height: 176, onTap: actions.newLog),
+          ],
+        );
+      },
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -367,8 +368,10 @@ class _CommandBarState extends ConsumerState<CommandBar> {
     final reduce = ref.watch(reduceMotionProvider) || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
 
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final screen = MediaQuery.sizeOf(context).height;
-    final top = MediaQuery.paddingOf(context).top + 10;
+    final size = MediaQuery.sizeOf(context);
+    final screen = size.height;
+    final isWideWeb = kIsWeb && size.width >= 760;
+    final top = isWideWeb ? 64.0 : MediaQuery.paddingOf(context).top + 10;
     // Leave room for the keyboard and never exceed the screen.
     final maxHeight = (screen - top - keyboard - 16).clamp(220.0, screen).toDouble();
 
@@ -379,8 +382,13 @@ class _CommandBarState extends ConsumerState<CommandBar> {
           left: 12,
           right: 12,
           top: top,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxHeight),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isWideWeb ? 620 : double.infinity,
+                maxHeight: maxHeight,
+              ),
             child: TweenAnimationBuilder<double>(
               tween: Tween<double>(end: 1),
               duration: reduce ? Duration.zero : const Duration(milliseconds: 500),
@@ -461,6 +469,7 @@ class _CommandBarState extends ConsumerState<CommandBar> {
               ),
             ),
           ),
+        ),
         ),
       ],
     );
