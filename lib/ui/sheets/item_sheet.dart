@@ -189,14 +189,28 @@ class ItemSheet extends ConsumerWidget {
                     if (isTask) ...<Widget>[
                       Expanded(
                         child: CalyxButton(
-                          label: item.done ? 'Reopen task' : 'Mark as done',
+                          label: item.done ? 'Reopen' : 'Done',
                           onTap: () {
                             ref.read(navProvider.notifier).closeSheet();
                             actions.setItemDone(item.id, !item.done);
                           },
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
+                      if (!item.done) ...<Widget>[
+                        Expanded(
+                          child: CalyxButton(
+                            label: 'Focus',
+                            kind: BtnKind.secondary,
+                            icon: 'clock',
+                            onTap: () {
+                              ref.read(navProvider.notifier).closeSheet();
+                              actions.openFocus(itemId: item.id, title: item.title);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                     ],
                     Expanded(
                       child: CalyxButton(

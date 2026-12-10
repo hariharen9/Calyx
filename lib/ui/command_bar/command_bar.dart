@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/nlp/parse_nl.dart';
 import '../../core/nlp/try_math.dart';
+import '../../data/models/routine.dart';
+import '../../state/focus_controller.dart';
 import '../screens/screen_exports.dart';
 import 'command_actions.dart';
 
@@ -142,6 +144,83 @@ class _CommandBarState extends ConsumerState<CommandBar> {
           },
         ));
       }
+    }
+    final fm = RegExp(r'^(?:focus|pomodoro|deep work)(?:\s+(\d+)\s*m(?:in)?)?(?:\s+(?:on\s+)?(.+))?$', caseSensitive: false).firstMatch(raw);
+    if (fm != null) {
+      final mins = int.tryParse(fm[1] ?? '') ?? (ref.read(prefsProvider).value?.focusDefaultMinutes ?? 25);
+      final title = (fm[2] ?? '').trim();
+      out.add(CmdAction(
+        key: 'focus-cmd',
+        section: 'Focus',
+        icon: 'clock',
+        title: title.isEmpty ? 'Start ${mins}m focus session' : 'Focus ${mins}m on "$title"',
+        sub: 'Live timer & timeline block',
+        run: () {
+          _close();
+          ref.read(focusControllerProvider.notifier).start(
+                title: title.isEmpty ? 'Deep focus' : title[0].toUpperCase() + title.substring(1),
+                minutes: mins.clamp(5, 180),
+              );
+          actions.openFocus(title: title.isEmpty ? 'Deep focus' : title, minutes: mins.clamp(5, 180));
+        },
+      ));
+    }
+    final rm = RegExp(r'^(?:apply|routine)\s*(.*)$', caseSensitive: false).firstMatch(raw);
+    if (rm != null) {
+      final needle = (rm[1] ?? '').trim().toLowerCase();
+      final allRoutines = <Routine>[...routinesOrEmpty(ref.read(routinesProvider)), ...kStarterRoutines];
+      for (final r in allRoutines.where((r) => needle.isEmpty || r.title.toLowerCase().contains(needle)).take(4)) {
+        out.add(CmdAction(
+          key: 'routine-${r.id}',
+          section: 'Routines',
+          icon: r.icon,
+          title: 'Apply "${r.title}"',
+          sub: '${r.steps.length} ${r.kind == RoutineKind.daypack ? 'blocks' : 'steps'} · Today',
+          run: () {
+            _close();
+            actions.applyRoutine(r, date: today);
+          },
+        ));
+      }
+    }
+    if ('briefing'.contains(low) || 'morning'.contains(low)) {
+      out.add(CmdAction(
+        key: 'nav-briefing',
+        section: 'Rituals',
+        icon: 'spark',
+        title: 'Open Morning briefing',
+        sub: 'Today’s schedule, birthdays & due logs',
+        run: () {
+          _close();
+          actions.openBriefing();
+        },
+      ));
+    }
+    if ('rollover'.contains(low) || 'evening'.contains(low)) {
+      out.add(CmdAction(
+        key: 'nav-rollover',
+        section: 'Rituals',
+        icon: 'clock',
+        title: 'Open Evening rollover',
+        sub: 'Wrap up or move remaining tasks',
+        run: () {
+          _close();
+          actions.openRollover();
+        },
+      ));
+    }
+    if ('insights'.contains(low) || 'rhythm'.contains(low) || 'stats'.contains(low)) {
+      out.add(CmdAction(
+        key: 'nav-insights',
+        section: 'Insights',
+        icon: 'track',
+        title: 'Open Life rhythm insights',
+        sub: 'Streaks, focus hours & spend analytics',
+        run: () {
+          _close();
+          actions.openInsights();
+        },
+      ));
     }
     final p = parseNL(raw, now);
     // Power-user shortcuts: theme switching & quick navigation.

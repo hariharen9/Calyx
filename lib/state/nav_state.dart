@@ -15,7 +15,22 @@ enum TrackTab { since, until }
 
 enum AgendaFilter { all, events, tasks, reminders }
 
-enum SheetKind { composer, item, countdown, backdate, logMenu, logCreate, confirm, health, signIn, countdownCreate }
+enum SheetKind {
+  composer,
+  item,
+  countdown,
+  backdate,
+  logMenu,
+  logCreate,
+  confirm,
+  health,
+  signIn,
+  countdownCreate,
+  focus,
+  briefing,
+  rollover,
+  routines,
+}
 
 /// What a sheet is showing. Composer/edit forms carry their own screen state.
 @immutable
@@ -48,7 +63,7 @@ class SheetRoute {
       );
 }
 
-enum PageKind { settings, log }
+enum PageKind { settings, log, insights }
 
 @immutable
 class PageRouteState {

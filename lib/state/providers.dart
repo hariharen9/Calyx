@@ -7,9 +7,11 @@ import '../core/theme/tokens.dart';
 import '../core/theme/themes.dart';
 import '../core/time/date_utils.dart';
 import '../data/models/countdown.dart';
+import '../data/models/focus_session.dart';
 import '../data/models/item.dart';
 import '../data/models/log_models.dart';
 import '../data/models/prefs.dart';
+import '../data/models/routine.dart';
 import '../data/db/app_database.dart';
 import '../data/repos/data_transfer.dart';
 import '../data/repos/drift_repos.dart';
@@ -26,6 +28,8 @@ final databaseProvider = Provider<AppDatabase>((ref) => throw StateError('databa
 final itemsRepoProvider = Provider<ItemsRepo>((ref) => DriftItemsRepo(ref.watch(databaseProvider)));
 final logsRepoProvider = Provider<LogsRepo>((ref) => DriftLogsRepo(ref.watch(databaseProvider)));
 final countdownsRepoProvider = Provider<CountdownsRepo>((ref) => DriftCountdownsRepo(ref.watch(databaseProvider)));
+final focusRepoProvider = Provider<FocusRepo>((ref) => DriftFocusRepo(ref.watch(databaseProvider)));
+final routinesRepoProvider = Provider<RoutinesRepo>((ref) => DriftRoutinesRepo(ref.watch(databaseProvider)));
 
 /// File pickers, share sheet, backup and .ics import/export.
 final dataTransferProvider = Provider<DataTransfer>((ref) => DataTransfer());
@@ -39,12 +43,18 @@ final logEntriesProvider =
     StreamProvider<List<LogEntry>>((ref) => ref.watch(logsRepoProvider).watchEntries());
 final countdownsProvider =
     StreamProvider<List<Countdown>>((ref) => ref.watch(countdownsRepoProvider).watchAll());
+final focusSessionsProvider =
+    StreamProvider<List<FocusSession>>((ref) => ref.watch(focusRepoProvider).watchAll());
+final routinesProvider =
+    StreamProvider<List<Routine>>((ref) => ref.watch(routinesRepoProvider).watchAll());
 final prefsProvider = StreamProvider<Prefs>((ref) => ref.watch(prefsRepoProvider).watch());
 
 List<Item> itemsOrEmpty(AsyncValue<List<Item>> v) => v.value ?? const <Item>[];
 List<LogDef> defsOrEmpty(AsyncValue<List<LogDef>> v) => v.value ?? const <LogDef>[];
 List<LogEntry> entriesOrEmpty(AsyncValue<List<LogEntry>> v) => v.value ?? const <LogEntry>[];
 List<Countdown> countdownsOrEmpty(AsyncValue<List<Countdown>> v) => v.value ?? const <Countdown>[];
+List<FocusSession> focusOrEmpty(AsyncValue<List<FocusSession>> v) => v.value ?? const <FocusSession>[];
+List<Routine> routinesOrEmpty(AsyncValue<List<Routine>> v) => v.value ?? const <Routine>[];
 
 List<LogEntry> entriesForLog(List<LogEntry> all, String logId) =>
     all.where((e) => e.logId == logId).toList();

@@ -14,7 +14,7 @@ part 'app_database.g.dart';
 ///
 /// `shareAcrossIsolates` is enabled so the background notification handlers
 /// (Snooze / Done, Phase 4) can open the same file safely.
-@DriftDatabase(tables: <Type>[Items, LogDefs, LogEntries, Countdowns, SyncMeta])
+@DriftDatabase(tables: <Type>[Items, LogDefs, LogEntries, Countdowns, FocusSessions, Routines, SyncMeta])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_open());
 
@@ -26,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.onFile(File file) : super(NativeDatabase(file));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -34,8 +34,12 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
         },
         onUpgrade: (m, from, to) async {
-          // Schema 1 is the first shipped version; later phases add steps here.
-          if (from < 1) await m.createAll();
+          if (from < 1) {
+            await m.createAll();
+          } else if (from < 2) {
+            await m.createTable(focusSessions);
+            await m.createTable(routines);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

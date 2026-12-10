@@ -33,6 +33,14 @@ class Prefs {
     this.seen = false,
     this.syncEnabled = false,
     this.lastZone,
+    this.focusDefaultMinutes = 25,
+    this.focusRingAlarm = true,
+    this.morningBriefingEnabled = false,
+    this.morningBriefingTime = '08:00',
+    this.eveningRolloverEnabled = false,
+    this.eveningRolloverTime = '20:30',
+    this.briefingDismissedDate,
+    this.rolloverDismissedDate,
   });
 
   final String theme;
@@ -48,6 +56,14 @@ class Prefs {
 
   /// Last time zone notifications were scheduled in, to detect a change.
   final String? lastZone;
+  final int focusDefaultMinutes;
+  final bool focusRingAlarm;
+  final bool morningBriefingEnabled;
+  final String morningBriefingTime;
+  final bool eveningRolloverEnabled;
+  final String eveningRolloverTime;
+  final String? briefingDismissedDate;
+  final String? rolloverDismissedDate;
 
   /// Convenience used by the scheduler and legacy call sites.
   bool get hapticsEnabled => haptics != HapticsMode.off;
@@ -64,6 +80,14 @@ class Prefs {
     bool? seen,
     bool? syncEnabled,
     String? lastZone,
+    int? focusDefaultMinutes,
+    bool? focusRingAlarm,
+    bool? morningBriefingEnabled,
+    String? morningBriefingTime,
+    bool? eveningRolloverEnabled,
+    String? eveningRolloverTime,
+    String? briefingDismissedDate,
+    String? rolloverDismissedDate,
   }) =>
       Prefs(
         theme: theme ?? this.theme,
@@ -77,6 +101,14 @@ class Prefs {
         seen: seen ?? this.seen,
         syncEnabled: syncEnabled ?? this.syncEnabled,
         lastZone: lastZone ?? this.lastZone,
+        focusDefaultMinutes: focusDefaultMinutes ?? this.focusDefaultMinutes,
+        focusRingAlarm: focusRingAlarm ?? this.focusRingAlarm,
+        morningBriefingEnabled: morningBriefingEnabled ?? this.morningBriefingEnabled,
+        morningBriefingTime: morningBriefingTime ?? this.morningBriefingTime,
+        eveningRolloverEnabled: eveningRolloverEnabled ?? this.eveningRolloverEnabled,
+        eveningRolloverTime: eveningRolloverTime ?? this.eveningRolloverTime,
+        briefingDismissedDate: briefingDismissedDate ?? this.briefingDismissedDate,
+        rolloverDismissedDate: rolloverDismissedDate ?? this.rolloverDismissedDate,
       );
 
   Map<String, Object?> toJson({bool includeLocal = true}) => <String, Object?>{
@@ -91,6 +123,14 @@ class Prefs {
         if (includeLocal) 'seen': seen,
         if (includeLocal) 'syncEnabled': syncEnabled,
         if (lastZone != null) 'lastZone': lastZone,
+        'focusDefaultMinutes': focusDefaultMinutes,
+        'focusRingAlarm': focusRingAlarm,
+        'morningBriefingEnabled': morningBriefingEnabled,
+        'morningBriefingTime': morningBriefingTime,
+        'eveningRolloverEnabled': eveningRolloverEnabled,
+        'eveningRolloverTime': eveningRolloverTime,
+        if (briefingDismissedDate != null) 'briefingDismissedDate': briefingDismissedDate,
+        if (rolloverDismissedDate != null) 'rolloverDismissedDate': rolloverDismissedDate,
       };
 
   String encode() => jsonEncode(toJson());
@@ -124,6 +164,14 @@ class Prefs {
       seen: pick<bool>('seen', false, isBool),
       syncEnabled: pick<bool>('syncEnabled', false, isBool),
       lastZone: zone is String ? zone : null,
+      focusDefaultMinutes: pick<int>('focusDefaultMinutes', 25, isInt).clamp(5, 180),
+      focusRingAlarm: pick<bool>('focusRingAlarm', true, isBool),
+      morningBriefingEnabled: pick<bool>('morningBriefingEnabled', false, isBool),
+      morningBriefingTime: pick<String>('morningBriefingTime', '08:00', isStr),
+      eveningRolloverEnabled: pick<bool>('eveningRolloverEnabled', false, isBool),
+      eveningRolloverTime: pick<String>('eveningRolloverTime', '20:30', isStr),
+      briefingDismissedDate: j['briefingDismissedDate'] is String ? j['briefingDismissedDate'] as String : null,
+      rolloverDismissedDate: j['rolloverDismissedDate'] is String ? j['rolloverDismissedDate'] as String : null,
     );
   }
 

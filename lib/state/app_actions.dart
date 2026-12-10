@@ -13,6 +13,7 @@ import '../data/models/countdown.dart';
 import '../data/models/item.dart';
 import '../data/models/log_models.dart';
 import '../data/models/prefs.dart';
+import '../data/models/routine.dart';
 import '../data/repos/backup_service.dart';
 import '../data/repos/data_transfer.dart';
 import '../data/repos/demo_seeder.dart';
@@ -541,6 +542,137 @@ class AppActions {
 
   void openHealth() => nav.openSheet(const SheetRoute(kind: SheetKind.health));
   void openSignIn() => nav.openSheet(const SheetRoute(kind: SheetKind.signIn));
+  void openFocus({String? itemId, String? title, int? minutes}) => nav.openSheet(
+        SheetRoute(
+          kind: SheetKind.focus,
+          id: itemId,
+          payload: (title != null || minutes != null)
+              ? <String, Object?>{'title': title, 'minutes': minutes}
+              : null,
+        ),
+      );
+  void openBriefing() => nav.openSheet(const SheetRoute(kind: SheetKind.briefing));
+  void openRollover() => nav.openSheet(const SheetRoute(kind: SheetKind.rollover));
+  void openRoutines({String? date}) => nav.openSheet(SheetRoute(kind: SheetKind.routines, date: date));
+  void openInsights() => nav.openPage(PageKind.insights);
+
+  Item _withDate(Item it, String? d) => Item(
+        id: it.id,
+        type: it.type,
+        title: it.title,
+        date: d,
+        start: it.start,
+        end: it.end,
+        allDay: it.allDay,
+        k: it.k,
+        loc: it.loc,
+        notes: it.notes,
+        repeat: it.repeat,
+        pri: it.pri,
+        done: it.done,
+        subs: it.subs,
+        updatedAt: it.updatedAt,
+      );
+
+  Future<void> rolloverTask(String id, {String? nextDate}) => guard(() async {
+        final it = item(id);
+        if (it == null) return;
+        final prevDate = it.date;
+        buzz(Haptics.tapSmall);
+        await itemsRepo.upsert(_withDate(it, nextDate));
+        final label = nextDate == null ? 'Anytime' : dayLabel(nextDate, today: today, short: true);
+        toast(
+          'Moved to $label',
+          undo: () => guard(() => itemsRepo.upsert(_withDate(it, prevDate))),
+        );
+      });
+
+  Future<void> rolloverAllRemaining(List<Item> remaining, String targetDate) => guard(() async {
+        if (remaining.isEmpty) return;
+        final prev = <String, String?>{for (final it in remaining) it.id: it.date};
+        buzz(Haptics.toggle);
+        for (final it in remaining) {
+          await itemsRepo.upsert(_withDate(it, targetDate));
+        }
+        final label = dayLabel(targetDate, today: today, short: true);
+        toast(
+          'Moved ${remaining.length} tasks to $label',
+          undo: () => guard(() async {
+            for (final it in remaining) {
+              await itemsRepo.upsert(_withDate(it, prev[it.id]));
+            }
+          }),
+        );
+      });
+
+  Future<void> applyRoutine(
+    Routine routine, {
+    String? date,
+    bool asSingleChecklistTask = true,
+  }) =>
+      guard(() async {
+        final targetDate = date ?? today;
+        final createdIds = <String>[];
+        if (routine.kind == RoutineKind.checklist && asSingleChecklistTask) {
+          final id = newId();
+          createdIds.add(id);
+          await itemsRepo.upsert(
+            Item(
+              id: id,
+              type: ItemType.task,
+              title: routine.title,
+              date: targetDate,
+              pri: 'med',
+              k: routine.k,
+              subs: <Sub>[for (final s in routine.steps) Sub(t: s.title)],
+            ),
+          );
+        } else {
+          for (final s in routine.steps) {
+            final id = newId();
+            createdIds.add(id);
+            final isEvent = s.type == ItemType.event && s.start != null;
+            await itemsRepo.upsert(
+              Item(
+                id: id,
+                type: s.type,
+                title: s.title,
+                date: targetDate,
+                start: isEvent ? s.start : null,
+                end: isEvent ? hm(minOf(s.start!) + s.durationMin) : null,
+                pri: s.type == ItemType.task ? s.pri : null,
+                k: routine.k,
+                subs: <Sub>[for (final sub in s.subs) Sub(t: sub)],
+              ),
+            );
+          }
+        }
+        final nowMs = ref.read(clockProvider).now().millisecondsSinceEpoch;
+        if (!routine.id.startsWith('starter-')) {
+          await ref.read(routinesRepoProvider).bumpUsage(routine.id, nowMs);
+        }
+        buzz(Haptics.toggle);
+        toast(
+          'Applied "${routine.title}"',
+          undo: () => guard(() async {
+            for (final id in createdIds) {
+              await itemsRepo.softDelete(id);
+            }
+          }),
+        );
+      });
+
+  Future<void> saveRoutine(Routine routine) => guard(() async {
+        await ref.read(routinesRepoProvider).upsert(routine);
+        buzz(Haptics.toggle);
+        toast('Routine saved');
+      });
+
+  Future<void> deleteRoutine(String id) => guard(() async {
+        await ref.read(routinesRepoProvider).softDelete(id);
+        buzz(Haptics.tapSmall);
+        toast('Routine removed');
+      });
 
   /// After a successful sign-in: close the sheet and offer to turn sync on
   /// (PLAN.md 6.8.2). Declining keeps the user signed in with sync off.

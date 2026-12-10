@@ -36,12 +36,15 @@ class HomeScreen extends ConsumerWidget {
             sub: sub,
             title: title,
             actions: <Widget>[
+              PillBtn(label: 'Insights', onTap: actions.openInsights),
               IconBtn(icon: 'settings', label: 'Settings', onTap: actions.openSettings),
             ],
           ),
         ),
         stg(1, CommandPill(onTap: () => ref.read(navProvider.notifier).setCommand(true))),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
+        _RitualBanner(now: now),
+        const SizedBox(height: 12),
         stg(2, const HeroCard()),
         const SizedBox(height: 14),
         stg(3, const GlanceCard(staggerIndex: 3)),
@@ -95,6 +98,87 @@ class _CountdownSection extends ConsumerWidget {
         ),
         stg(11, const CountdownStrip()),
       ],
+    );
+  }
+}
+
+class _RitualBanner extends ConsumerWidget {
+  const _RitualBanner({required this.now});
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
+    final actions = ref.read(appActionsProvider);
+    final prefs = ref.watch(prefsProvider).value;
+    final today = ymd(now);
+    final items = itemsOrEmpty(ref.watch(itemsProvider));
+    final openToday = items
+        .where((i) => i.type == ItemType.task && !i.done && i.date != null && i.date!.compareTo(today) <= 0)
+        .length;
+
+    final isMorning = now.hour >= 5 && now.hour < 12 && prefs?.briefingDismissedDate != today;
+    final isEvening = now.hour >= 19 && openToday > 0 && prefs?.rolloverDismissedDate != today;
+
+    if (!isMorning && !isEvening) {
+      return Row(
+        children: <Widget>[
+          Expanded(
+            child: CalyxChip(
+              label: 'Focus timer',
+              selected: false,
+              onTap: () => actions.openFocus(),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: CalyxChip(
+              label: 'Routines',
+              selected: false,
+              onTap: () => actions.openRoutines(date: today),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: isMorning ? actions.openBriefing : actions.openRollover,
+      child: SurfaceCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        color: t.accentSoft,
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(t.rSm)),
+              alignment: Alignment.center,
+              child: CalyxIcon(isMorning ? 'spark' : 'clock', size: 18, color: t.accent),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    isMorning ? 'Morning briefing' : 'Evening rollover',
+                    style: context.tx.body(14, weight: FontWeight.w700, color: t.text),
+                  ),
+                  Text(
+                    isMorning
+                        ? 'Review today’s schedule, birthdays & routines'
+                        : '$openToday open ${openToday == 1 ? 'task' : 'tasks'} remaining today',
+                    style: context.tx.body(12, color: t.muted),
+                  ),
+                ],
+              ),
+            ),
+            CalyxIcon('chevR', size: 16, color: t.accent),
+          ],
+        ),
+      ),
     );
   }
 }

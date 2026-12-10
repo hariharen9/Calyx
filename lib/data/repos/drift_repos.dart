@@ -4,8 +4,10 @@ import 'package:drift/drift.dart';
 
 import '../../core/time/date_utils.dart';
 import '../models/countdown.dart';
+import '../models/focus_session.dart';
 import '../models/item.dart';
 import '../models/log_models.dart';
+import '../models/routine.dart';
 import '../db/app_database.dart';
 import 'repos.dart';
 
@@ -389,3 +391,149 @@ class DriftCountdownsRepo implements CountdownsRepo {
 
 /// Small helper for tests and the backup service: a log's entries.
 String ymdOf(int epochMs) => ymd(DateTime.fromMillisecondsSinceEpoch(_ms(epochMs)));
+
+class DriftFocusRepo implements FocusRepo {
+  DriftFocusRepo(this.db);
+  final AppDatabase db;
+
+  int get _now => DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  Stream<List<FocusSession>> watchAll() =>
+      (db.select(db.focusSessions)..where((t) => t.deletedAt.isNull())).watch().map((rows) => rows.map(_toFocus).toList());
+
+  FocusSession _toFocus(FocusSessionRow r) => FocusSession(
+        id: r.id,
+        itemId: r.itemId,
+        title: r.title,
+        plannedMinutes: r.plannedMinutes,
+        actualSeconds: r.actualSeconds,
+        startedAt: r.startedAt,
+        endedAt: r.endedAt,
+        date: r.date,
+        startHm: r.startHm,
+        endHm: r.endHm,
+        status: FocusStatus.values.firstWhere((s) => s.name == r.status, orElse: () => FocusStatus.completed),
+        k: r.k,
+      );
+
+  @override
+  Future<void> upsert(FocusSession s) async {
+    final now = _now;
+    await db.into(db.focusSessions).insertOnConflictUpdate(FocusSessionsCompanion.insert(
+          id: s.id,
+          itemId: Value<String?>(s.itemId),
+          title: s.title,
+          plannedMinutes: s.plannedMinutes,
+          actualSeconds: Value<int>(s.actualSeconds),
+          startedAt: s.startedAt,
+          endedAt: Value<int?>(s.endedAt),
+          date: s.date,
+          startHm: Value<String?>(s.startHm),
+          endHm: Value<String?>(s.endHm),
+          status: s.status.name,
+          k: Value<int>(s.k),
+          createdAt: now,
+          updatedAt: now,
+          dirty: const Value<bool>(true),
+        ));
+  }
+
+  @override
+  Future<void> softDelete(String id) async {
+    await (db.update(db.focusSessions)..where((t) => t.id.equals(id)))
+        .write(FocusSessionsCompanion(deletedAt: Value<int>(_now), updatedAt: Value<int>(_now), dirty: const Value<bool>(true)));
+  }
+
+  @override
+  Future<void> replaceAll(List<FocusSession> sessions) async {
+    final now = _now;
+    await db.transaction(() async {
+      final keep = sessions.map((s) => s.id).toSet();
+      for (final row in await db.select(db.focusSessions).get()) {
+        if (!keep.contains(row.id) && row.deletedAt == null) {
+          await (db.update(db.focusSessions)..where((t) => t.id.equals(row.id)))
+              .write(FocusSessionsCompanion(deletedAt: Value<int>(now), updatedAt: Value<int>(now), dirty: const Value<bool>(true)));
+        }
+      }
+      for (final s in sessions) {
+        await upsert(s);
+      }
+    });
+  }
+}
+
+class DriftRoutinesRepo implements RoutinesRepo {
+  DriftRoutinesRepo(this.db);
+  final AppDatabase db;
+
+  int get _now => DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  Stream<List<Routine>> watchAll() =>
+      (db.select(db.routines)..where((t) => t.deletedAt.isNull())).watch().map((rows) => rows.map(_toRoutine).toList());
+
+  Routine _toRoutine(RoutineRow r) => Routine(
+        id: r.id,
+        title: r.title,
+        kind: RoutineKind.values.firstWhere((k) => k.name == r.kind, orElse: () => RoutineKind.checklist),
+        icon: r.icon,
+        k: r.k,
+        steps: Routine.decodeSteps(r.stepsJson),
+        usageCount: r.usageCount,
+        lastUsedAt: r.lastUsedAt,
+      );
+
+  @override
+  Future<void> upsert(Routine r) async {
+    final now = _now;
+    await db.into(db.routines).insertOnConflictUpdate(RoutinesCompanion.insert(
+          id: r.id,
+          title: r.title,
+          kind: r.kind.name,
+          icon: r.icon,
+          k: Value<int>(r.k),
+          stepsJson: Value<String>(r.encodeSteps()),
+          usageCount: Value<int>(r.usageCount),
+          lastUsedAt: Value<int?>(r.lastUsedAt),
+          createdAt: now,
+          updatedAt: now,
+          dirty: const Value<bool>(true),
+        ));
+  }
+
+  @override
+  Future<void> softDelete(String id) async {
+    await (db.update(db.routines)..where((t) => t.id.equals(id)))
+        .write(RoutinesCompanion(deletedAt: Value<int>(_now), updatedAt: Value<int>(_now), dirty: const Value<bool>(true)));
+  }
+
+  @override
+  Future<void> bumpUsage(String id, int nowMs) async {
+    final row = await (db.select(db.routines)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) return;
+    await (db.update(db.routines)..where((t) => t.id.equals(id))).write(RoutinesCompanion(
+          usageCount: Value<int>(row.usageCount + 1),
+          lastUsedAt: Value<int>(nowMs),
+          updatedAt: Value<int>(nowMs),
+          dirty: const Value<bool>(true),
+        ));
+  }
+
+  @override
+  Future<void> replaceAll(List<Routine> routines) async {
+    final now = _now;
+    await db.transaction(() async {
+      final keep = routines.map((r) => r.id).toSet();
+      for (final row in await db.select(db.routines).get()) {
+        if (!keep.contains(row.id) && row.deletedAt == null) {
+          await (db.update(db.routines)..where((t) => t.id.equals(row.id)))
+              .write(RoutinesCompanion(deletedAt: Value<int>(now), updatedAt: Value<int>(now), dirty: const Value<bool>(true)));
+        }
+      }
+      for (final r in routines) {
+        await upsert(r);
+      }
+    });
+  }
+}

@@ -1,7 +1,9 @@
 import '../models/countdown.dart';
+import '../models/focus_session.dart';
 import '../models/item.dart';
 import '../models/log_models.dart';
 import '../models/prefs.dart';
+import '../models/routine.dart';
 
 /// Thrown when a log would lose its last live entry (the mock keeps one).
 class LastEntryError implements Exception {
@@ -54,4 +56,19 @@ abstract interface class PrefsRepo {
 
   /// Stable per-install id, used to break sync merge ties.
   String get deviceId;
+}
+
+abstract interface class FocusRepo {
+  Stream<List<FocusSession>> watchAll();
+  Future<void> upsert(FocusSession session);
+  Future<void> softDelete(String id);
+  Future<void> replaceAll(List<FocusSession> sessions);
+}
+
+abstract interface class RoutinesRepo {
+  Stream<List<Routine>> watchAll();
+  Future<void> upsert(Routine routine);
+  Future<void> softDelete(String id);
+  Future<void> bumpUsage(String id, int nowMs);
+  Future<void> replaceAll(List<Routine> routines);
 }

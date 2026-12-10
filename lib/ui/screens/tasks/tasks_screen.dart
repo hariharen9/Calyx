@@ -193,7 +193,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                     ),
                     if (allTasks.isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.only(bottom: 8, right: 6),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
@@ -206,6 +206,14 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                           ),
                         ),
                       ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: AddButton(
+                        label: 'Routines',
+                        icon: 'spark',
+                        onTap: () => actions.openRoutines(date: today),
+                      ),
+                    ),
                   ],
                 ),
                 if (allTasks.isNotEmpty) ...<Widget>[

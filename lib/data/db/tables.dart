@@ -75,6 +75,41 @@ class Countdowns extends Table with SyncCols {
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
 
+@DataClassName('FocusSessionRow')
+@TableIndex(name: 'focus_date', columns: {#date})
+class FocusSessions extends Table with SyncCols {
+  TextColumn get id => text()();
+  TextColumn get itemId => text().nullable()();
+  TextColumn get title => text()();
+  IntColumn get plannedMinutes => integer()();
+  IntColumn get actualSeconds => integer().withDefault(const Constant(0))();
+  IntColumn get startedAt => integer()();
+  IntColumn get endedAt => integer().nullable()();
+  TextColumn get date => text()(); // yyyy-MM-dd
+  TextColumn get startHm => text().nullable()();
+  TextColumn get endHm => text().nullable()();
+  TextColumn get status => text()(); // running|paused|completed|canceled
+  IntColumn get k => integer().withDefault(const Constant(1))();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@DataClassName('RoutineRow')
+class Routines extends Table with SyncCols {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  TextColumn get kind => text()(); // checklist|daypack
+  TextColumn get icon => text()();
+  IntColumn get k => integer().withDefault(const Constant(1))();
+  TextColumn get stepsJson => text().withDefault(const Constant('[]'))();
+  IntColumn get usageCount => integer().withDefault(const Constant(0))();
+  IntColumn get lastUsedAt => integer().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
 /// Key/value sync metadata ("pull.items", "uid", ...).
 class SyncMeta extends Table {
   TextColumn get key => text()();

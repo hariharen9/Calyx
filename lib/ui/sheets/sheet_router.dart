@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../screens/screen_exports.dart';
 import 'backdate_sheet.dart';
+import 'briefing_sheet.dart';
 import 'composer_sheet.dart';
 import 'confirm_sheet.dart';
 import 'countdown_sheet.dart';
+import 'focus_sheet.dart';
 import 'item_sheet.dart';
 import 'log_menu_sheet.dart';
 import 'notification_health_sheet.dart';
+import 'rollover_sheet.dart';
+import 'routines_sheet.dart';
 import 'sign_in_sheet.dart';
 
 /// Maps a [SheetRoute] to its sheet widget. Kept separate from the host so
@@ -40,5 +44,18 @@ Widget? sheetFor(BuildContext context, WidgetRef ref, SheetRoute r) {
       return const SignInSheet();
     case SheetKind.logCreate:
       return const ComposerSheet(mode: 'log');
+    case SheetKind.focus:
+      final p = r.payload as Map<String, Object?>?;
+      return FocusSheet(
+        itemId: r.id,
+        initialTitle: p?['title'] as String?,
+        initialMinutes: p?['minutes'] as int?,
+      );
+    case SheetKind.briefing:
+      return const BriefingSheet();
+    case SheetKind.rollover:
+      return const RolloverSheet();
+    case SheetKind.routines:
+      return RoutinesSheet(targetDate: r.date);
   }
 }

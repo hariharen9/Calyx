@@ -650,7 +650,10 @@ class TimelineCard extends ConsumerWidget {
     final nm = nowMin(now);
     final nav = ref.read(navProvider.notifier);
     final rows = itemsOn(items, k).where((i) => i.type != ItemType.task).toList();
-    if (rows.isEmpty) {
+    final focusToday = focusOrEmpty(ref.watch(focusSessionsProvider))
+        .where((f) => f.date == k && f.status.name == 'completed')
+        .toList();
+    if (rows.isEmpty && focusToday.isEmpty) {
       return const SurfaceCard(child: EmptyBox(icon: 'cal', message: 'Nothing scheduled today.'));
     }
     return SurfaceCard(
@@ -665,8 +668,44 @@ class TimelineCard extends ConsumerWidget {
                 nowMin: nm,
                 compact: compact,
                 isFirst: i == 0,
-                isLast: i == rows.length - 1,
+                isLast: i == rows.length - 1 && focusToday.isEmpty,
                 onTap: () => nav.openSheet(SheetRoute(kind: SheetKind.item, id: rows[i].id, date: k)),
+              ),
+            for (var j = 0; j < focusToday.length; j++)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  children: <Widget>[
+                    Container(
+                      width: 3,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: context.t.accent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        focusToday[j].title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.tx.body(13.5, weight: FontWeight.w600, color: context.t.text),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: context.t.accentSoft,
+                        borderRadius: BorderRadius.circular(context.t.rPill),
+                      ),
+                      child: Text(
+                        'Focus · ${(focusToday[j].actualSeconds / 60).ceil().clamp(1, 999)}m',
+                        style: context.tx.body(11, weight: FontWeight.w700, color: context.t.accent),
+                      ),
+                    ),
+                  ],
+                ),
               ),
           ],
         ),

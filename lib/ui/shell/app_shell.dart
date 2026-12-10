@@ -5,9 +5,11 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'shell_exports.dart';
+import 'package:calyx/ui/screens/insights/insights_page.dart';
 import 'package:calyx/data/widgets/home_widget_sync.dart';
 import 'package:calyx/state/account_providers.dart';
 import 'package:calyx/state/scheduler_providers.dart';
+import 'focus_pill.dart';
 
 /// Tabs, overlays, dock host and the Android back stack (PLAN.md 3.A).
 class AppShell extends ConsumerStatefulWidget {
@@ -208,6 +210,11 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
             },
           ),
         ),
+        Positioned(
+          left: 16,
+          bottom: (tasksTab ? (quickRaisedByKb ? kb + 72 : 154) : 92) + (quickRaisedByKb ? 0 : bottom),
+          child: const FocusPill(),
+        ),
         AnimatedPositioned(
           duration: reduce ? Duration.zero : const Duration(milliseconds: 350),
           curve: Motion.spring,
@@ -248,7 +255,11 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
             child: PageLayer(
               key: ValueKey<int>(page.countKey),
               child: SafeArea(
-                child: page.kind == PageKind.settings ? const SettingsPage() : LogPage(logId: page.logId ?? ''),
+                child: switch (page.kind) {
+                  PageKind.settings => const SettingsPage(),
+                  PageKind.log => LogPage(logId: page.logId ?? ''),
+                  PageKind.insights => const InsightsPage(),
+                },
               ),
             ),
           ),
