@@ -3,6 +3,7 @@ import 'package:calyx/data/models/countdown.dart';
 import 'package:calyx/data/models/item.dart';
 import 'package:calyx/data/models/log_models.dart';
 import 'package:calyx/core/recurrence/recurrence.dart';
+import 'package:calyx/data/models/note_page.dart';
 
 /// The mock's `seedAll()` converted into rows with every date anchored to the
 /// real clock. Used by the optional "Demo data" setting and by tests.
@@ -147,17 +148,85 @@ class DemoSeeder {
       Countdown(id: id(), title: 'New Year', date: k('2027-01-01'), emoji: '🎆', created: k('2026-10-01')),
     ];
 
-    return Seed(items: items, logs: logs, entries: entries, countdowns: countdowns);
+    final folders = <PageFolder>[
+      PageFolder(id: id(), name: 'Work', emoji: '💼', k: 1, sortOrder: 0),
+      PageFolder(id: id(), name: 'Personal', emoji: '🌿', k: 2, sortOrder: 1),
+      PageFolder(id: id(), name: 'Reading', emoji: '📚', k: 3, sortOrder: 2),
+    ];
+
+    final pages = <NotePage>[
+      NotePage(
+        id: id(),
+        title: 'Q4 Product Vision & Notes',
+        emoji: '🚀',
+        folderId: folders[0].id,
+        style: PageStyle.editorial,
+        cover: CoverPattern.gradient,
+        k: 5,
+        pinned: true,
+        tags: const <String>['strategy', 'q4'],
+        blocks: <PageBlock>[
+          PageBlock(id: id(), type: PageBlockType.callout, icon: '🎯', text: 'Ship calm, speed-obsessed mobile workflows.', k: 5),
+          PageBlock(id: id(), type: PageBlockType.h2, text: 'Core pillars'),
+          PageBlock(id: id(), type: PageBlockType.todo, text: 'Finalize Q4 design polish', checked: true),
+          PageBlock(id: id(), type: PageBlockType.todo, text: 'Run weekly team retro'),
+          PageBlock(id: id(), type: PageBlockType.quote, text: 'Simplicity is about subtracting the obvious and adding the meaningful.'),
+          PageBlock(id: id(), type: PageBlockType.toggle, text: 'Architecture notes', detail: 'Local-first Drift SQLite with optimistic cloud sync.'),
+        ],
+      ),
+      NotePage(
+        id: id(),
+        title: 'Morning Clarity',
+        emoji: '🌿',
+        folderId: folders[1].id,
+        style: PageStyle.journal,
+        cover: CoverPattern.waves,
+        k: 2,
+        pinned: true,
+        tags: const <String>['journal'],
+        blocks: <PageBlock>[
+          PageBlock(id: id(), type: PageBlockType.callout, icon: '✨', text: 'Slow mornings make fast, calm afternoons.', k: 2),
+          PageBlock(id: id(), type: PageBlockType.bullet, text: 'Espresso outside for 10 minutes without phone'),
+          PageBlock(id: id(), type: PageBlockType.bullet, text: 'Pick 2 non-negotiables for the day'),
+        ],
+      ),
+      NotePage(
+        id: id(),
+        title: 'Designing Data-Intensive Apps',
+        emoji: '📚',
+        folderId: folders[2].id,
+        style: PageStyle.mono,
+        cover: CoverPattern.dots,
+        k: 3,
+        tags: const <String>['reading', 'systems'],
+        blocks: <PageBlock>[
+          PageBlock(id: id(), type: PageBlockType.h2, text: 'Ch 7 · Transactions'),
+          PageBlock(id: id(), type: PageBlockType.paragraph, text: 'Serializable snapshot isolation avoids write skew without heavy two-phase locking.'),
+          PageBlock(id: id(), type: PageBlockType.code, text: 'BEGIN ISOLATION LEVEL SERIALIZABLE;\n-- optimistic conflict detection\nCOMMIT;'),
+        ],
+      ),
+    ];
+
+    return Seed(items: items, logs: logs, entries: entries, countdowns: countdowns, folders: folders, pages: pages);
   }
 }
 
 /// A full set of demo rows.
 class Seed {
-  Seed({required this.items, required this.logs, required this.entries, required this.countdowns});
+  Seed({
+    required this.items,
+    required this.logs,
+    required this.entries,
+    required this.countdowns,
+    this.folders = const <PageFolder>[],
+    this.pages = const <NotePage>[],
+  });
   final List<Item> items;
   final List<LogDef> logs;
   final List<LogEntry> entries;
   final List<Countdown> countdowns;
+  final List<PageFolder> folders;
+  final List<NotePage> pages;
   static final Seed empty = Seed(items: <Item>[], logs: <LogDef>[], entries: <LogEntry>[], countdowns: <Countdown>[]);
 }
 

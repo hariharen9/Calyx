@@ -139,6 +139,15 @@ class WebSidebar extends ConsumerWidget {
               onSelectTab(Tab.track);
             },
           ),
+          _NavItem(
+            icon: 'note',
+            label: 'Pages',
+            selected: activePage == null && activeTab == Tab.pages,
+            onTap: () {
+              if (activePage != null) onClosePage();
+              onSelectTab(Tab.pages);
+            },
+          ),
           const SizedBox(height: 16),
           const _SectionLabel('Rhythm & Tools'),
           const SizedBox(height: 6),

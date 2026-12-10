@@ -7,6 +7,7 @@ import '../models/countdown.dart';
 import '../models/focus_session.dart';
 import '../models/item.dart';
 import '../models/log_models.dart';
+import '../models/note_page.dart';
 import '../models/routine.dart';
 import '../db/app_database.dart';
 import 'repos.dart';
@@ -533,6 +534,189 @@ class DriftRoutinesRepo implements RoutinesRepo {
       }
       for (final r in routines) {
         await upsert(r);
+      }
+    });
+  }
+}
+
+class DriftFoldersRepo implements FoldersRepo {
+  DriftFoldersRepo(this.db);
+  final AppDatabase db;
+
+  int get _now => DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  Stream<List<PageFolder>> watchAll() => (db.select(db.pageFolders)
+        ..where((t) => t.deletedAt.isNull())
+        ..orderBy(<OrderingTerm Function($PageFoldersTable)>[
+          (t) => OrderingTerm(expression: t.sortOrder),
+          (t) => OrderingTerm(expression: t.createdAt),
+        ]))
+      .watch()
+      .map((rows) => rows.map(_toFolder).toList());
+
+  PageFolder _toFolder(PageFolderRow r) => PageFolder(
+        id: r.id,
+        name: r.name,
+        emoji: r.emoji,
+        k: r.k,
+        sortOrder: r.sortOrder,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+      );
+
+  @override
+  Future<void> upsert(PageFolder f) async {
+    final now = _now;
+    final existing = await (db.select(db.pageFolders)..where((t) => t.id.equals(f.id))).getSingleOrNull();
+    await db.into(db.pageFolders).insertOnConflictUpdate(PageFoldersCompanion.insert(
+          id: f.id,
+          name: f.name,
+          emoji: Value<String>(f.emoji),
+          k: Value<int>(f.k),
+          sortOrder: Value<int>(f.sortOrder),
+          createdAt: existing?.createdAt ?? (f.createdAt > 0 ? f.createdAt : now),
+          updatedAt: now,
+          dirty: const Value<bool>(true),
+        ));
+  }
+
+  @override
+  Future<void> softDelete(String id) async {
+    await (db.update(db.pageFolders)..where((t) => t.id.equals(id))).write(
+      PageFoldersCompanion(deletedAt: Value<int>(_now), updatedAt: Value<int>(_now), dirty: const Value<bool>(true)),
+    );
+  }
+
+  @override
+  Future<void> restore(String id) async {
+    await (db.update(db.pageFolders)..where((t) => t.id.equals(id))).write(
+      PageFoldersCompanion(deletedAt: const Value<int?>(null), updatedAt: Value<int>(_now), dirty: const Value<bool>(true)),
+    );
+  }
+
+  @override
+  Future<void> replaceAll(List<PageFolder> folders) async {
+    final now = _now;
+    await db.transaction(() async {
+      final keep = folders.map((f) => f.id).toSet();
+      for (final row in await db.select(db.pageFolders).get()) {
+        if (!keep.contains(row.id) && row.deletedAt == null) {
+          await (db.update(db.pageFolders)..where((t) => t.id.equals(row.id))).write(
+            PageFoldersCompanion(deletedAt: Value<int>(now), updatedAt: Value<int>(now), dirty: const Value<bool>(true)),
+          );
+        }
+      }
+      for (final f in folders) {
+        await upsert(f);
+      }
+    });
+  }
+}
+
+class DriftPagesRepo implements PagesRepo {
+  DriftPagesRepo(this.db);
+  final AppDatabase db;
+
+  int get _now => DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  Stream<List<NotePage>> watchAll() => (db.select(db.notePages)
+        ..where((t) => t.deletedAt.isNull())
+        ..orderBy(<OrderingTerm Function($NotePagesTable)>[
+          (t) => OrderingTerm(expression: t.pinned, mode: OrderingMode.desc),
+          (t) => OrderingTerm(expression: t.updatedAt, mode: OrderingMode.desc),
+        ]))
+      .watch()
+      .map((rows) => rows.map(_toPage).toList());
+
+  NotePage _toPage(NotePageRow r) {
+    List<String> tags = const <String>[];
+    try {
+      final d = jsonDecode(r.tagsJson);
+      if (d is List) tags = d.whereType<String>().toList();
+    } on FormatException {
+      tags = const <String>[];
+    }
+    return NotePage(
+      id: r.id,
+      title: r.title,
+      emoji: r.emoji,
+      folderId: r.folderId,
+      style: PageStyle.parse(r.style),
+      cover: CoverPattern.parse(r.cover),
+      k: r.k,
+      pinned: r.pinned,
+      tags: tags,
+      blocks: PageBlock.decodeList(r.blocksJson),
+      linkedItemId: r.linkedItemId,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+    );
+  }
+
+  @override
+  Future<void> upsert(NotePage p) async {
+    final now = _now;
+    final existing = await (db.select(db.notePages)..where((t) => t.id.equals(p.id))).getSingleOrNull();
+    await db.into(db.notePages).insertOnConflictUpdate(NotePagesCompanion.insert(
+          id: p.id,
+          title: p.title,
+          emoji: Value<String>(p.emoji),
+          folderId: Value<String?>(p.folderId),
+          style: Value<String>(p.style.name),
+          cover: Value<String>(p.cover.name),
+          k: Value<int>(p.k),
+          pinned: Value<bool>(p.pinned),
+          tagsJson: Value<String>(jsonEncode(p.tags)),
+          blocksJson: Value<String>(PageBlock.encodeList(p.blocks)),
+          linkedItemId: Value<String?>(p.linkedItemId),
+          createdAt: existing?.createdAt ?? (p.createdAt > 0 ? p.createdAt : now),
+          updatedAt: now,
+          dirty: const Value<bool>(true),
+        ));
+  }
+
+  @override
+  Future<void> softDelete(String id) async {
+    await (db.update(db.notePages)..where((t) => t.id.equals(id))).write(
+      NotePagesCompanion(deletedAt: Value<int>(_now), updatedAt: Value<int>(_now), dirty: const Value<bool>(true)),
+    );
+  }
+
+  @override
+  Future<void> restore(String id) async {
+    await (db.update(db.notePages)..where((t) => t.id.equals(id))).write(
+      NotePagesCompanion(deletedAt: const Value<int?>(null), updatedAt: Value<int>(_now), dirty: const Value<bool>(true)),
+    );
+  }
+
+  @override
+  Future<void> unfileFolder(String folderId) async {
+    final now = _now;
+    await (db.update(db.notePages)..where((t) => t.folderId.equals(folderId))).write(
+      NotePagesCompanion(
+        folderId: const Value<String?>(null),
+        updatedAt: Value<int>(now),
+        dirty: const Value<bool>(true),
+      ),
+    );
+  }
+
+  @override
+  Future<void> replaceAll(List<NotePage> pages) async {
+    final now = _now;
+    await db.transaction(() async {
+      final keep = pages.map((p) => p.id).toSet();
+      for (final row in await db.select(db.notePages).get()) {
+        if (!keep.contains(row.id) && row.deletedAt == null) {
+          await (db.update(db.notePages)..where((t) => t.id.equals(row.id))).write(
+            NotePagesCompanion(deletedAt: Value<int>(now), updatedAt: Value<int>(now), dirty: const Value<bool>(true)),
+          );
+        }
+      }
+      for (final p in pages) {
+        await upsert(p);
       }
     });
   }

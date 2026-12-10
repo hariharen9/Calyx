@@ -3,16 +3,26 @@ import 'dart:convert';
 import '../models/countdown.dart';
 import '../models/item.dart';
 import '../models/log_models.dart';
+import '../models/note_page.dart';
 import '../models/prefs.dart';
 
 /// Everything a backup file carries (PLAN.md 5.4).
 class BackupData {
-  const BackupData({required this.items, required this.logs, required this.entries, required this.countdowns});
+  const BackupData({
+    required this.items,
+    required this.logs,
+    required this.entries,
+    required this.countdowns,
+    this.folders = const <PageFolder>[],
+    this.pages = const <NotePage>[],
+  });
 
   final List<Item> items;
   final List<LogDef> logs;
   final List<LogEntry> entries;
   final List<Countdown> countdowns;
+  final List<PageFolder> folders;
+  final List<NotePage> pages;
 
   static const BackupData empty = BackupData(items: <Item>[], logs: <LogDef>[], entries: <LogEntry>[], countdowns: <Countdown>[]);
 }
@@ -49,6 +59,8 @@ class BackupService {
           },
       ],
       'countdowns': data.countdowns.map((c) => c.toJson()).toList(),
+      'folders': data.folders.map((f) => f.toJson()).toList(),
+      'pages': data.pages.map((p) => p.toJson()).toList(),
       'prefs': prefs.toJson(includeLocal: false),
     };
     if (deviceId.isNotEmpty) body['deviceId'] = deviceId;
@@ -122,7 +134,21 @@ class BackupService {
       cds.add(Countdown.fromJson(m));
     }
 
-    return BackupData(items: items, logs: logs, entries: entries, countdowns: cds);
+    final folders = <PageFolder>[];
+    final rawFolders = _list(json, 'folders');
+    for (var i = 0; i < rawFolders.length; i++) {
+      final m = _map(rawFolders[i], 'folders[$i]');
+      folders.add(PageFolder.fromJson(m));
+    }
+
+    final pages = <NotePage>[];
+    final rawPages = _list(json, 'pages');
+    for (var i = 0; i < rawPages.length; i++) {
+      final m = _map(rawPages[i], 'pages[$i]');
+      pages.add(NotePage.fromJson(m));
+    }
+
+    return BackupData(items: items, logs: logs, entries: entries, countdowns: cds, folders: folders, pages: pages);
   }
 
   /// Preferences carried by the backup; `seen` and `syncEnabled` are never

@@ -2,6 +2,7 @@ import '../models/countdown.dart';
 import '../models/focus_session.dart';
 import '../models/item.dart';
 import '../models/log_models.dart';
+import '../models/note_page.dart';
 import '../models/prefs.dart';
 import '../models/routine.dart';
 
@@ -71,4 +72,21 @@ abstract interface class RoutinesRepo {
   Future<void> softDelete(String id);
   Future<void> bumpUsage(String id, int nowMs);
   Future<void> replaceAll(List<Routine> routines);
+}
+
+abstract interface class FoldersRepo {
+  Stream<List<PageFolder>> watchAll();
+  Future<void> upsert(PageFolder folder);
+  Future<void> softDelete(String id);
+  Future<void> restore(String id);
+  Future<void> replaceAll(List<PageFolder> folders);
+}
+
+abstract interface class PagesRepo {
+  Stream<List<NotePage>> watchAll();
+  Future<void> upsert(NotePage page);
+  Future<void> softDelete(String id);
+  Future<void> restore(String id);
+  Future<void> unfileFolder(String folderId);
+  Future<void> replaceAll(List<NotePage> pages);
 }

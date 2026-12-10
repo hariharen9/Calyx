@@ -15,8 +15,8 @@ import '../../state/clock_providers.dart';
 import '../../state/nav_state.dart';
 import '../../state/providers.dart';
 
-/// `.dock` — four-tab pill with the sliding spring indicator plus the round
-/// FAB. Sizes: 66 px tall, 6 px padding, FAB 66 × 66.
+/// `.dock` — five-tab pill with the sliding spring indicator plus the round
+/// FAB. Sizes: 70 px tall, 4 px padding, FAB 66 × 66.
 class Dock extends StatelessWidget {
   const Dock({
     super.key,
@@ -41,7 +41,7 @@ class Dock extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               const pad = 4.0;
-              final width = (constraints.maxWidth - pad * 2) / 4;
+              final width = (constraints.maxWidth - pad * 2) / kTabOrder.length;
               final radius = t.tabsThumbRadius ?? (t.rLg - 4);
               return Container(
                 height: 70,
@@ -115,6 +115,7 @@ class _TabButtonState extends State<_TabButton> {
         Tab.cal: 'cal',
         Tab.tasks: 'tasks',
         Tab.track: 'track',
+        Tab.pages: 'note',
       }[widget.tab]!;
 
   String get _label => <Tab, String>{
@@ -122,6 +123,7 @@ class _TabButtonState extends State<_TabButton> {
         Tab.cal: 'Calendar',
         Tab.tasks: 'Tasks',
         Tab.track: 'Track',
+        Tab.pages: 'Pages',
       }[widget.tab]!;
 
   @override
@@ -153,7 +155,13 @@ class _TabButtonState extends State<_TabButton> {
               ),
             ),
             const SizedBox(height: 2),
-            Text(_label, style: context.tx.tabLabel.copyWith(color: color)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(_label, maxLines: 1, style: context.tx.tabLabel.copyWith(fontSize: 10.5, color: color)),
+              ),
+            ),
           ],
         ),
       ),

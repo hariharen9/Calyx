@@ -7,6 +7,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'shell_exports.dart';
 import 'package:calyx/ui/screens/insights/insights_page.dart';
+import 'package:calyx/ui/screens/pages/page_editor.dart';
+import 'package:calyx/ui/screens/pages/pages_screen.dart';
 import 'package:calyx/data/notifications/alarm_service.dart';
 import 'package:calyx/data/notifications/background_handlers.dart';
 import 'package:calyx/data/widgets/home_widget_sync.dart';
@@ -241,6 +243,8 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
           return TasksScreen(navSeq: nav.tabNavSeq);
         case Tab.track:
           return TrackScreen(navSeq: nav.tabNavSeq);
+        case Tab.pages:
+          return PagesScreen(navSeq: nav.tabNavSeq);
       }
     }
 
@@ -248,6 +252,7 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
           PageKind.settings => const SettingsPage(),
           PageKind.log => LogPage(logId: p.logId ?? ''),
           PageKind.insights => const InsightsPage(),
+          PageKind.page => PageEditor(pageId: p.logId ?? ''),
         };
 
     final Widget baseContent;
@@ -264,7 +269,9 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
             },
             onOpenPage: navCtl.openPage,
             onClosePage: navCtl.closePage,
-            onNew: () => actions.compose(type: tasksTab ? ItemType.task : null),
+            onNew: () => nav.tab == Tab.pages
+                ? actions.openPageTemplates()
+                : actions.compose(type: tasksTab ? ItemType.task : null),
             onCommand: () => navCtl.setCommand(true),
           ),
           Expanded(
@@ -376,7 +383,9 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
                   navCtl.go(t);
                   if (view.hasClients) view.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
                 },
-                onFab: () => actions.compose(type: tasksTab ? ItemType.task : null),
+                onFab: () => nav.tab == Tab.pages
+                    ? actions.openPageTemplates()
+                    : actions.compose(type: tasksTab ? ItemType.task : null),
                 onHaptic: () => actions.buzz(Haptics.tapTab),
               ),
             ),

@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/item.dart';
 
-enum Tab { home, cal, tasks, track }
+enum Tab { home, cal, tasks, track, pages }
 
-const List<Tab> kTabOrder = <Tab>[Tab.home, Tab.cal, Tab.tasks, Tab.track];
+const List<Tab> kTabOrder = <Tab>[Tab.home, Tab.cal, Tab.tasks, Tab.track, Tab.pages];
 
 enum CalView { month, week, agenda }
 
@@ -30,6 +30,8 @@ enum SheetKind {
   briefing,
   rollover,
   routines,
+  pageTemplates,
+  folderEdit,
 }
 
 /// What a sheet is showing. Composer/edit forms carry their own screen state.
@@ -63,7 +65,7 @@ class SheetRoute {
       );
 }
 
-enum PageKind { settings, log, insights }
+enum PageKind { settings, log, insights, page }
 
 @immutable
 class PageRouteState {

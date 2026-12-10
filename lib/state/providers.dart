@@ -10,6 +10,7 @@ import '../data/models/countdown.dart';
 import '../data/models/focus_session.dart';
 import '../data/models/item.dart';
 import '../data/models/log_models.dart';
+import '../data/models/note_page.dart';
 import '../data/models/prefs.dart';
 import '../data/models/routine.dart';
 import '../data/db/app_database.dart';
@@ -30,6 +31,8 @@ final logsRepoProvider = Provider<LogsRepo>((ref) => DriftLogsRepo(ref.watch(dat
 final countdownsRepoProvider = Provider<CountdownsRepo>((ref) => DriftCountdownsRepo(ref.watch(databaseProvider)));
 final focusRepoProvider = Provider<FocusRepo>((ref) => DriftFocusRepo(ref.watch(databaseProvider)));
 final routinesRepoProvider = Provider<RoutinesRepo>((ref) => DriftRoutinesRepo(ref.watch(databaseProvider)));
+final foldersRepoProvider = Provider<FoldersRepo>((ref) => DriftFoldersRepo(ref.watch(databaseProvider)));
+final pagesRepoProvider = Provider<PagesRepo>((ref) => DriftPagesRepo(ref.watch(databaseProvider)));
 
 /// File pickers, share sheet, backup and .ics import/export.
 final dataTransferProvider = Provider<DataTransfer>((ref) => DataTransfer());
@@ -47,6 +50,10 @@ final focusSessionsProvider =
     StreamProvider<List<FocusSession>>((ref) => ref.watch(focusRepoProvider).watchAll());
 final routinesProvider =
     StreamProvider<List<Routine>>((ref) => ref.watch(routinesRepoProvider).watchAll());
+final foldersProvider =
+    StreamProvider<List<PageFolder>>((ref) => ref.watch(foldersRepoProvider).watchAll());
+final pagesProvider =
+    StreamProvider<List<NotePage>>((ref) => ref.watch(pagesRepoProvider).watchAll());
 final prefsProvider = StreamProvider<Prefs>((ref) => ref.watch(prefsRepoProvider).watch());
 
 List<Item> itemsOrEmpty(AsyncValue<List<Item>> v) => v.value ?? const <Item>[];
@@ -55,6 +62,21 @@ List<LogEntry> entriesOrEmpty(AsyncValue<List<LogEntry>> v) => v.value ?? const 
 List<Countdown> countdownsOrEmpty(AsyncValue<List<Countdown>> v) => v.value ?? const <Countdown>[];
 List<FocusSession> focusOrEmpty(AsyncValue<List<FocusSession>> v) => v.value ?? const <FocusSession>[];
 List<Routine> routinesOrEmpty(AsyncValue<List<Routine>> v) => v.value ?? const <Routine>[];
+List<PageFolder> foldersOrEmpty(AsyncValue<List<PageFolder>> v) => v.value ?? const <PageFolder>[];
+List<NotePage> pagesOrEmpty(AsyncValue<List<NotePage>> v) => v.value ?? const <NotePage>[];
+
+final pageByIdProvider = Provider.family<NotePage?, String>((ref, id) {
+  for (final p in pagesOrEmpty(ref.watch(pagesProvider))) {
+    if (p.id == id) return p;
+  }
+  return null;
+});
+
+final pagesLinkedToItemProvider = Provider.family<List<NotePage>, String>((ref, itemId) {
+  return pagesOrEmpty(ref.watch(pagesProvider))
+      .where((p) => p.linkedItemId == itemId || p.blocks.any((b) => b.linkedItemId == itemId))
+      .toList();
+});
 
 List<LogEntry> entriesForLog(List<LogEntry> all, String logId) =>
     all.where((e) => e.logId == logId).toList();

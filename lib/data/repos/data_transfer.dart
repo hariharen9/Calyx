@@ -6,6 +6,7 @@ import '../../core/ids.dart';
 import '../models/countdown.dart';
 import '../models/item.dart';
 import '../models/log_models.dart';
+import '../models/note_page.dart';
 import '../models/prefs.dart';
 import 'backup_service.dart';
 import 'ics_service.dart';
@@ -72,6 +73,15 @@ class DataTransfer {
     required List<LogDef> logs,
     required List<LogEntry> entries,
     required List<Countdown> countdowns,
+    List<PageFolder> folders = const <PageFolder>[],
+    List<NotePage> pages = const <NotePage>[],
   }) =>
-      BackupData(items: items, logs: logs, entries: entries, countdowns: countdowns);
+      BackupData(
+        items: items,
+        logs: logs,
+        entries: entries,
+        countdowns: countdowns,
+        folders: folders,
+        pages: pages,
+      );
 }

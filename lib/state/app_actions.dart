@@ -12,6 +12,7 @@ import '../core/time/formatters.dart';
 import '../data/models/countdown.dart';
 import '../data/models/item.dart';
 import '../data/models/log_models.dart';
+import '../data/models/note_page.dart';
 import '../data/models/prefs.dart';
 import '../data/models/routine.dart';
 import '../data/repos/backup_service.dart';
@@ -38,6 +39,8 @@ class AppActions {
   List<LogDef> get defs => defsOrEmpty(ref.read(logDefsProvider));
   List<LogEntry> get entries => entriesOrEmpty(ref.read(logEntriesProvider));
   List<Countdown> get countdowns => countdownsOrEmpty(ref.read(countdownsProvider));
+  List<PageFolder> get folders => foldersOrEmpty(ref.read(foldersProvider));
+  List<NotePage> get pages => pagesOrEmpty(ref.read(pagesProvider));
 
   void buzz(Object? spec) => ref.read(hapticsProvider).buzz(spec);
   void toast(String msg, {Future<void> Function()? undo}) =>
@@ -47,6 +50,8 @@ class AppActions {
   ItemsRepo get itemsRepo => ref.read(itemsRepoProvider);
   LogsRepo get logsRepo => ref.read(logsRepoProvider);
   CountdownsRepo get cdRepo => ref.read(countdownsRepoProvider);
+  FoldersRepo get foldersRepo => ref.read(foldersRepoProvider);
+  PagesRepo get pagesRepo => ref.read(pagesRepoProvider);
   DataTransfer get data => ref.read(dataTransferProvider);
 
   Item? item(String? id) {
@@ -393,7 +398,14 @@ class AppActions {
   void markSeen() => setPrefer((p) => p.copyWith(seen: true));
 
   // -- Settings > Your data --------------------------------------------------
-  BackupData _snapshot() => data.snapshot(items: items, logs: defs, entries: entries, countdowns: countdowns);
+  BackupData _snapshot() => data.snapshot(
+        items: items,
+        logs: defs,
+        entries: entries,
+        countdowns: countdowns,
+        folders: folders,
+        pages: pages,
+      );
 
   /// Exports everything to a JSON file through the share sheet.
   Future<void> exportBackup() async {
@@ -463,11 +475,15 @@ class AppActions {
     final defsSnapshot = defs;
     final entriesSnapshot = entries;
     final cdsSnapshot = countdowns;
+    final foldersSnapshot = folders;
+    final pagesSnapshot = pages;
     final prefsSnapshot = ref.read(prefsRepoProvider).current;
     await guard(() async {
       await itemsRepo.replaceAll(data.items);
       await logsRepo.replaceAll(data.logs, data.entries);
       await cdRepo.replaceAll(data.countdowns);
+      await foldersRepo.replaceAll(data.folders);
+      await pagesRepo.replaceAll(data.pages);
       await setPrefer((_) => prefs);
       nav.closeSheet();
       rebuildNotifications();
@@ -476,6 +492,8 @@ class AppActions {
           await itemsRepo.replaceAll(itemsSnapshot);
           await logsRepo.replaceAll(defsSnapshot, entriesSnapshot);
           await cdRepo.replaceAll(cdsSnapshot);
+          await foldersRepo.replaceAll(foldersSnapshot);
+          await pagesRepo.replaceAll(pagesSnapshot);
           await setPrefer((_) => prefsSnapshot);
           rebuildNotifications();
         });
@@ -491,17 +509,23 @@ class AppActions {
     final defsSnapshot = defs;
     final entriesSnapshot = entries;
     final cdsSnapshot = countdowns;
+    final foldersSnapshot = folders;
+    final pagesSnapshot = pages;
     final seed = const DemoSeeder().build(today);
     await guard(() async {
       await itemsRepo.replaceAll(seed.items);
       await logsRepo.replaceAll(seed.logs, seed.entries);
       await cdRepo.replaceAll(seed.countdowns);
+      await foldersRepo.replaceAll(seed.folders);
+      await pagesRepo.replaceAll(seed.pages);
       nav.closeSheet();
       toast('Demo schedule loaded', undo: () async {
         await guard(() async {
           await itemsRepo.replaceAll(itemsSnapshot);
           await logsRepo.replaceAll(defsSnapshot, entriesSnapshot);
           await cdRepo.replaceAll(cdsSnapshot);
+          await foldersRepo.replaceAll(foldersSnapshot);
+          await pagesRepo.replaceAll(pagesSnapshot);
         });
       });
     });
@@ -555,6 +579,124 @@ class AppActions {
   void openRollover() => nav.openSheet(const SheetRoute(kind: SheetKind.rollover));
   void openRoutines({String? date}) => nav.openSheet(SheetRoute(kind: SheetKind.routines, date: date));
   void openInsights() => nav.openPage(PageKind.insights);
+  void openPageEditor(String pageId) => nav.openPage(PageKind.page, logId: pageId);
+  void openPageTemplates({String? folderId, String? linkedItemId}) => nav.openSheet(
+        SheetRoute(
+          kind: SheetKind.pageTemplates,
+          id: linkedItemId,
+          payload: folderId,
+        ),
+      );
+  void openFolderEdit({String? folderId}) => nav.openSheet(
+        SheetRoute(kind: SheetKind.folderEdit, id: folderId),
+      );
+
+  Future<NotePage> createPageFromTemplate(
+    PageTemplate template, {
+    String? folderId,
+    String? customTitle,
+    String? linkedItemId,
+    bool openEditor = true,
+  }) async {
+    final created = template.instantiate(
+      folderId: folderId,
+      customTitle: customTitle,
+      linkedItemId: linkedItemId,
+    );
+    await guard(() => pagesRepo.upsert(created));
+    buzz(Haptics.save);
+    nav.closeSheet();
+    if (openEditor) openPageEditor(created.id);
+    return created;
+  }
+
+  Future<void> savePage(NotePage page) => guard(() => pagesRepo.upsert(page));
+
+  Future<void> togglePagePin(String id) async {
+    NotePage? target;
+    for (final p in pages) {
+      if (p.id == id) {
+        target = p;
+        break;
+      }
+    }
+    if (target == null) return;
+    buzz(Haptics.tapSmall);
+    final next = !target.pinned;
+    await guard(() => pagesRepo.upsert(target!.copyWith(pinned: next)));
+    toast(next ? 'Pinned page' : 'Unpinned page');
+  }
+
+  Future<void> movePageToFolder(String pageId, String? folderId) async {
+    NotePage? target;
+    for (final p in pages) {
+      if (p.id == pageId) {
+        target = p;
+        break;
+      }
+    }
+    if (target == null) return;
+    buzz(Haptics.tapSmall);
+    await guard(() => pagesRepo.upsert(
+          folderId == null ? target!.copyWith(clearFolder: true) : target!.copyWith(folderId: folderId),
+        ));
+  }
+
+  Future<void> duplicatePage(String pageId) async {
+    NotePage? src;
+    for (final p in pages) {
+      if (p.id == pageId) {
+        src = p;
+        break;
+      }
+    }
+    if (src == null) return;
+    final copy = src.copyWith(
+      id: newId(),
+      title: '${src.title.isEmpty ? 'Untitled' : src.title} (copy)',
+      pinned: false,
+      blocks: src.blocks.map((b) => b.copyWith(id: newId())).toList(),
+    );
+    await guard(() => pagesRepo.upsert(copy));
+    buzz(Haptics.save);
+    toast('Page duplicated');
+    openPageEditor(copy.id);
+  }
+
+  Future<void> deletePage(String id) async {
+    NotePage? target;
+    for (final p in pages) {
+      if (p.id == id) {
+        target = p;
+        break;
+      }
+    }
+    if (target == null) return;
+    if (ref.read(navProvider).page?.logId == id) nav.closePage();
+    nav.closeSheet();
+    await guard(() async {
+      buzz(Haptics.delete);
+      await pagesRepo.softDelete(id);
+      toast(
+        'Deleted “${target!.title.isEmpty ? 'Untitled' : target.title}”',
+        undo: () => guard(() => pagesRepo.restore(id)),
+      );
+    });
+  }
+
+  Future<void> saveFolder(PageFolder folder) => guard(() async {
+        await foldersRepo.upsert(folder);
+        buzz(Haptics.save);
+        nav.closeSheet();
+      });
+
+  Future<void> deleteFolder(String folderId) => guard(() async {
+        buzz(Haptics.delete);
+        await pagesRepo.unfileFolder(folderId);
+        await foldersRepo.softDelete(folderId);
+        nav.closeSheet();
+        toast('Folder deleted (pages kept)', undo: () => guard(() => foldersRepo.restore(folderId)));
+      });
 
   Item _withDate(Item it, String? d) => Item(
         id: it.id,
@@ -699,16 +841,22 @@ class AppActions {
     final defsSnapshot = defs;
     final entriesSnapshot = entries;
     final cdsSnapshot = countdowns;
+    final foldersSnapshot = folders;
+    final pagesSnapshot = pages;
     await guard(() async {
       await itemsRepo.replaceAll(const <Item>[]);
       await logsRepo.replaceAll(const <LogDef>[], const <LogEntry>[]);
       await cdRepo.replaceAll(const <Countdown>[]);
+      await foldersRepo.replaceAll(const <PageFolder>[]);
+      await pagesRepo.replaceAll(const <NotePage>[]);
       nav.closeSheet();
       toast('Everything cleared', undo: () async {
         await guard(() async {
           await itemsRepo.replaceAll(itemsSnapshot);
           await logsRepo.replaceAll(defsSnapshot, entriesSnapshot);
           await cdRepo.replaceAll(cdsSnapshot);
+          await foldersRepo.replaceAll(foldersSnapshot);
+          await pagesRepo.replaceAll(pagesSnapshot);
         });
       });
     });

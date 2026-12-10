@@ -69,7 +69,85 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         stg(9, const DaysSinceStrip()),
+        _PinnedPagesSection(seq: navSeq, stg: stg),
         _CountdownSection(seq: navSeq, stg: stg),
+      ],
+    );
+  }
+}
+
+class _PinnedPagesSection extends ConsumerWidget {
+  const _PinnedPagesSection({required this.seq, required this.stg});
+  final int seq;
+  final Widget Function(int, Widget) stg;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pinned = pagesOrEmpty(ref.watch(pagesProvider)).where((p) => p.pinned).toList();
+    if (pinned.isEmpty) return const SizedBox.shrink();
+    final t = context.t;
+    final tx = context.tx;
+    final actions = ref.read(appActionsProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        stg(
+          10,
+          SecHeader(
+            title: 'Pinned pages',
+            action: 'All pages',
+            onAction: () => actions.goTab(Tab.pages),
+          ),
+        ),
+        stg(
+          11,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: <Widget>[
+                for (var i = 0; i < pinned.length; i++)
+                  Padding(
+                    padding: EdgeInsets.only(right: i < pinned.length - 1 ? 10 : 0),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => actions.openPageEditor(pinned[i].id),
+                      child: SurfaceCard(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(pinned[i].emoji, style: const TextStyle(fontSize: 18)),
+                            const SizedBox(width: 8),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 160),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Text(
+                                    pinned[i].title.isEmpty ? 'Untitled' : pinned[i].title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: tx.body(13.5, weight: FontWeight.w700, color: t.text),
+                                  ),
+                                  Text(
+                                    pinned[i].plainSnippet,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: tx.body(11.5, color: t.muted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

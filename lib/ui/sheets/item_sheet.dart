@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models/note_page.dart';
 import '../screens/screen_exports.dart';
 
 /// Detail and quick-action sheet for any item: metadata rows, inline task step
@@ -22,6 +23,7 @@ class ItemSheet extends ConsumerWidget {
     final prefs = ref.watch(prefsProvider).value;
     final date = nav.sheet?.date ?? item.date ?? ymd(ref.watch(clockProvider).now());
     final isTask = item.type == ItemType.task;
+    final linkedPages = mirrored ? const <NotePage>[] : ref.watch(pagesLinkedToItemProvider(item.id));
     final color = colOf(item, t.ck, t.hi, t.md, t.lo);
     final rows = <(String, String)>[];
     if (isTask) {
@@ -278,6 +280,27 @@ class ItemSheet extends ConsumerWidget {
                           icon: 'edit',
                           onTap: () => actions.editItem(item),
                         ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: <Widget>[
+                      for (final pg in linkedPages)
+                        CalyxChip(
+                          label: '${pg.emoji} ${pg.title.isEmpty ? 'Untitled' : pg.title}',
+                          selected: true,
+                          onTap: () {
+                            ref.read(navProvider.notifier).closeSheet();
+                            actions.openPageEditor(pg.id);
+                          },
+                        ),
+                      CalyxChip(
+                        label: '+ Attach page',
+                        selected: false,
+                        onTap: () => actions.openPageTemplates(linkedItemId: item.id),
                       ),
                     ],
                   ),

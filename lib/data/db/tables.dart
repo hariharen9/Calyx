@@ -110,6 +110,38 @@ class Routines extends Table with SyncCols {
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
 
+@DataClassName('PageFolderRow')
+class PageFolders extends Table with SyncCols {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get emoji => text().withDefault(const Constant('📁'))();
+  IntColumn get k => integer().withDefault(const Constant(1))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@DataClassName('NotePageRow')
+@TableIndex(name: 'pages_folder', columns: {#folderId})
+@TableIndex(name: 'pages_updated', columns: {#updatedAt})
+class NotePages extends Table with SyncCols {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  TextColumn get emoji => text().withDefault(const Constant('📝'))();
+  TextColumn get folderId => text().nullable()();
+  TextColumn get style => text().withDefault(const Constant('clean'))();
+  TextColumn get cover => text().withDefault(const Constant('none'))();
+  IntColumn get k => integer().withDefault(const Constant(1))();
+  BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+  TextColumn get tagsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get blocksJson => text().withDefault(const Constant('[]'))();
+  TextColumn get linkedItemId => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
 /// Key/value sync metadata ("pull.items", "uid", ...).
 class SyncMeta extends Table {
   TextColumn get key => text()();

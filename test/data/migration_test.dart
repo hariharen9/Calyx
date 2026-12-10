@@ -4,17 +4,17 @@ import 'package:calyx/data/repos/drift_repos.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('schema version is 2 and migrates from empty', () async {
+  test('schema version is 3 and migrates from empty', () async {
     final db = AppDatabase.memory();
     addTearDown(db.close);
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 3);
 
     // A freshly created database has the schema and every index.
     final indexes = await db.customSelect(
       "SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%'",
     ).get();
     final names = indexes.map((r) => r.data['name']).toSet();
-    expect(names, containsAll(<String>['items_date', 'items_type', 'log_entries_log', 'log_entries_date', 'focus_date']));
+    expect(names, containsAll(<String>['items_date', 'items_type', 'log_entries_log', 'log_entries_date', 'focus_date', 'pages_folder', 'pages_updated']));
 
     // Rows written to schema 1 survive a reopen of the same connection's data.
     final repo = DriftItemsRepo(db);

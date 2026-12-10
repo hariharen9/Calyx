@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/nlp/parse_nl.dart';
 import '../../core/nlp/try_math.dart';
+import '../../data/models/note_page.dart';
 import '../../data/models/routine.dart';
 import '../../state/focus_controller.dart';
 import '../screens/screen_exports.dart';
@@ -122,8 +123,32 @@ class _CommandBarState extends ConsumerState<CommandBar> {
           _close();
           actions.openSettings();
         }),
+        CmdAction(key: 'q6', icon: 'note', title: 'New page or note', sub: 'Rich minimal Notion-style canvas', run: () {
+          _close();
+          actions.openPageTemplates();
+        }),
       ]);
       return out;
+    }
+    final pm = RegExp(r'^(?:page|note)\s*(.*)$', caseSensitive: false).firstMatch(raw);
+    if (pm != null) {
+      final pageTitle = (pm[1] ?? '').trim();
+      out.add(CmdAction(
+        key: 'create-page-$pageTitle',
+        section: 'Pages',
+        icon: 'note',
+        title: pageTitle.isEmpty ? 'Create a new page' : 'Create page “$pageTitle”',
+        sub: pageTitle.isEmpty ? 'Pick blank or from templates' : 'Opens rich Notion-style editor',
+        run: () {
+          _close();
+          if (pageTitle.isEmpty) {
+            actions.openPageTemplates();
+          } else {
+            final tpl = pageTitle.toLowerCase().contains('journal') ? kPageTemplates[1] : kPageTemplates.first;
+            actions.createPageFromTemplate(tpl, customTitle: pageTitle);
+          }
+        },
+      ));
     }
     final lm = RegExp(r'^log\s*(.*)$', caseSensitive: false).firstMatch(raw);
     if (lm != null) {
@@ -251,6 +276,8 @@ class _CommandBarState extends ConsumerState<CommandBar> {
       'calendar': (title: 'Go to Calendar', icon: 'cal', tab: Tab.cal, settings: false),
       'tasks': (title: 'Go to Tasks', icon: 'tasks', tab: Tab.tasks, settings: false),
       'track': (title: 'Go to Track', icon: 'track', tab: Tab.track, settings: false),
+      'pages': (title: 'Go to Pages', icon: 'note', tab: Tab.pages, settings: false),
+      'notes': (title: 'Go to Pages', icon: 'note', tab: Tab.pages, settings: false),
       'settings': (title: 'Open Settings and themes', icon: 'settings', tab: null, settings: true),
     };
     for (final e in navShortcuts.entries) {
@@ -338,6 +365,23 @@ class _CommandBarState extends ConsumerState<CommandBar> {
         run: () {
           _close();
           actions.openCountdown(c.id);
+        },
+      ));
+    }
+    for (final pg in pagesOrEmpty(ref.watch(pagesProvider)).where(
+      (pg) =>
+          pg.title.toLowerCase().contains(low) ||
+          pg.tags.any((t) => t.toLowerCase().contains(low)) ||
+          pg.blocks.any((b) => b.text.toLowerCase().contains(low)),
+    )) {
+      found.add(CmdAction(
+        key: 'pg${pg.id}',
+        icon: 'note',
+        title: pg.title.isEmpty ? 'Untitled page' : '${pg.emoji} ${pg.title}',
+        sub: 'Page · ${pg.style.label} · ${pg.plainSnippet}',
+        run: () {
+          _close();
+          actions.openPageEditor(pg.id);
         },
       ));
     }

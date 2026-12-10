@@ -4229,6 +4229,1392 @@ class RoutinesCompanion extends UpdateCompanion<RoutineRow> {
   }
 }
 
+class $PageFoldersTable extends PageFolders
+    with TableInfo<$PageFoldersTable, PageFolderRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PageFoldersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _emojiMeta = const VerificationMeta('emoji');
+  @override
+  late final GeneratedColumn<String> emoji = GeneratedColumn<String>(
+    'emoji',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('📁'),
+  );
+  static const VerificationMeta _kMeta = const VerificationMeta('k');
+  @override
+  late final GeneratedColumn<int> k = GeneratedColumn<int>(
+    'k',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
+    deletedAt,
+    dirty,
+    id,
+    name,
+    emoji,
+    k,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'page_folders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PageFolderRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('emoji')) {
+      context.handle(
+        _emojiMeta,
+        emoji.isAcceptableOrUnknown(data['emoji']!, _emojiMeta),
+      );
+    }
+    if (data.containsKey('k')) {
+      context.handle(_kMeta, k.isAcceptableOrUnknown(data['k']!, _kMeta));
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PageFolderRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PageFolderRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      emoji: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}emoji'],
+      )!,
+      k: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}k'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $PageFoldersTable createAlias(String alias) {
+    return $PageFoldersTable(attachedDatabase, alias);
+  }
+}
+
+class PageFolderRow extends DataClass implements Insertable<PageFolderRow> {
+  /// Epoch milliseconds, UTC.
+  final int createdAt;
+
+  /// Epoch milliseconds, UTC, refreshed on every write.
+  final int updatedAt;
+
+  /// Tombstone timestamp; repositories hide rows where this is not null.
+  final int? deletedAt;
+  final bool dirty;
+  final String id;
+  final String name;
+  final String emoji;
+  final int k;
+  final int sortOrder;
+  const PageFolderRow({
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.dirty,
+    required this.id,
+    required this.name,
+    required this.emoji,
+    required this.k,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['emoji'] = Variable<String>(emoji);
+    map['k'] = Variable<int>(k);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  PageFoldersCompanion toCompanion(bool nullToAbsent) {
+    return PageFoldersCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      dirty: Value(dirty),
+      id: Value(id),
+      name: Value(name),
+      emoji: Value(emoji),
+      k: Value(k),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory PageFolderRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PageFolderRow(
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      emoji: serializer.fromJson<String>(json['emoji']),
+      k: serializer.fromJson<int>(json['k']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'dirty': serializer.toJson<bool>(dirty),
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'emoji': serializer.toJson<String>(emoji),
+      'k': serializer.toJson<int>(k),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  PageFolderRow copyWith({
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    bool? dirty,
+    String? id,
+    String? name,
+    String? emoji,
+    int? k,
+    int? sortOrder,
+  }) => PageFolderRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    dirty: dirty ?? this.dirty,
+    id: id ?? this.id,
+    name: name ?? this.name,
+    emoji: emoji ?? this.emoji,
+    k: k ?? this.k,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  PageFolderRow copyWithCompanion(PageFoldersCompanion data) {
+    return PageFolderRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      emoji: data.emoji.present ? data.emoji.value : this.emoji,
+      k: data.k.present ? data.k.value : this.k,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PageFolderRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('emoji: $emoji, ')
+          ..write('k: $k, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
+    deletedAt,
+    dirty,
+    id,
+    name,
+    emoji,
+    k,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PageFolderRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.dirty == this.dirty &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.emoji == this.emoji &&
+          other.k == this.k &&
+          other.sortOrder == this.sortOrder);
+}
+
+class PageFoldersCompanion extends UpdateCompanion<PageFolderRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<bool> dirty;
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> emoji;
+  final Value<int> k;
+  final Value<int> sortOrder;
+  final Value<int> rowid;
+  const PageFoldersCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.emoji = const Value.absent(),
+    this.k = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PageFoldersCompanion.insert({
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    required String id,
+    required String name,
+    this.emoji = const Value.absent(),
+    this.k = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       id = Value(id),
+       name = Value(name);
+  static Insertable<PageFolderRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<bool>? dirty,
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? emoji,
+    Expression<int>? k,
+    Expression<int>? sortOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (dirty != null) 'dirty': dirty,
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (emoji != null) 'emoji': emoji,
+      if (k != null) 'k': k,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PageFoldersCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<bool>? dirty,
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? emoji,
+    Value<int>? k,
+    Value<int>? sortOrder,
+    Value<int>? rowid,
+  }) {
+    return PageFoldersCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      dirty: dirty ?? this.dirty,
+      id: id ?? this.id,
+      name: name ?? this.name,
+      emoji: emoji ?? this.emoji,
+      k: k ?? this.k,
+      sortOrder: sortOrder ?? this.sortOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (emoji.present) {
+      map['emoji'] = Variable<String>(emoji.value);
+    }
+    if (k.present) {
+      map['k'] = Variable<int>(k.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PageFoldersCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('emoji: $emoji, ')
+          ..write('k: $k, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NotePagesTable extends NotePages
+    with TableInfo<$NotePagesTable, NotePageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NotePagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _emojiMeta = const VerificationMeta('emoji');
+  @override
+  late final GeneratedColumn<String> emoji = GeneratedColumn<String>(
+    'emoji',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('📝'),
+  );
+  static const VerificationMeta _folderIdMeta = const VerificationMeta(
+    'folderId',
+  );
+  @override
+  late final GeneratedColumn<String> folderId = GeneratedColumn<String>(
+    'folder_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _styleMeta = const VerificationMeta('style');
+  @override
+  late final GeneratedColumn<String> style = GeneratedColumn<String>(
+    'style',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('clean'),
+  );
+  static const VerificationMeta _coverMeta = const VerificationMeta('cover');
+  @override
+  late final GeneratedColumn<String> cover = GeneratedColumn<String>(
+    'cover',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  );
+  static const VerificationMeta _kMeta = const VerificationMeta('k');
+  @override
+  late final GeneratedColumn<int> k = GeneratedColumn<int>(
+    'k',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _pinnedMeta = const VerificationMeta('pinned');
+  @override
+  late final GeneratedColumn<bool> pinned = GeneratedColumn<bool>(
+    'pinned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pinned" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _tagsJsonMeta = const VerificationMeta(
+    'tagsJson',
+  );
+  @override
+  late final GeneratedColumn<String> tagsJson = GeneratedColumn<String>(
+    'tags_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _blocksJsonMeta = const VerificationMeta(
+    'blocksJson',
+  );
+  @override
+  late final GeneratedColumn<String> blocksJson = GeneratedColumn<String>(
+    'blocks_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _linkedItemIdMeta = const VerificationMeta(
+    'linkedItemId',
+  );
+  @override
+  late final GeneratedColumn<String> linkedItemId = GeneratedColumn<String>(
+    'linked_item_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
+    deletedAt,
+    dirty,
+    id,
+    title,
+    emoji,
+    folderId,
+    style,
+    cover,
+    k,
+    pinned,
+    tagsJson,
+    blocksJson,
+    linkedItemId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'note_pages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NotePageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('emoji')) {
+      context.handle(
+        _emojiMeta,
+        emoji.isAcceptableOrUnknown(data['emoji']!, _emojiMeta),
+      );
+    }
+    if (data.containsKey('folder_id')) {
+      context.handle(
+        _folderIdMeta,
+        folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
+      );
+    }
+    if (data.containsKey('style')) {
+      context.handle(
+        _styleMeta,
+        style.isAcceptableOrUnknown(data['style']!, _styleMeta),
+      );
+    }
+    if (data.containsKey('cover')) {
+      context.handle(
+        _coverMeta,
+        cover.isAcceptableOrUnknown(data['cover']!, _coverMeta),
+      );
+    }
+    if (data.containsKey('k')) {
+      context.handle(_kMeta, k.isAcceptableOrUnknown(data['k']!, _kMeta));
+    }
+    if (data.containsKey('pinned')) {
+      context.handle(
+        _pinnedMeta,
+        pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
+      );
+    }
+    if (data.containsKey('tags_json')) {
+      context.handle(
+        _tagsJsonMeta,
+        tagsJson.isAcceptableOrUnknown(data['tags_json']!, _tagsJsonMeta),
+      );
+    }
+    if (data.containsKey('blocks_json')) {
+      context.handle(
+        _blocksJsonMeta,
+        blocksJson.isAcceptableOrUnknown(data['blocks_json']!, _blocksJsonMeta),
+      );
+    }
+    if (data.containsKey('linked_item_id')) {
+      context.handle(
+        _linkedItemIdMeta,
+        linkedItemId.isAcceptableOrUnknown(
+          data['linked_item_id']!,
+          _linkedItemIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  NotePageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NotePageRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      emoji: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}emoji'],
+      )!,
+      folderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}folder_id'],
+      ),
+      style: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}style'],
+      )!,
+      cover: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover'],
+      )!,
+      k: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}k'],
+      )!,
+      pinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pinned'],
+      )!,
+      tagsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tags_json'],
+      )!,
+      blocksJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}blocks_json'],
+      )!,
+      linkedItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_item_id'],
+      ),
+    );
+  }
+
+  @override
+  $NotePagesTable createAlias(String alias) {
+    return $NotePagesTable(attachedDatabase, alias);
+  }
+}
+
+class NotePageRow extends DataClass implements Insertable<NotePageRow> {
+  /// Epoch milliseconds, UTC.
+  final int createdAt;
+
+  /// Epoch milliseconds, UTC, refreshed on every write.
+  final int updatedAt;
+
+  /// Tombstone timestamp; repositories hide rows where this is not null.
+  final int? deletedAt;
+  final bool dirty;
+  final String id;
+  final String title;
+  final String emoji;
+  final String? folderId;
+  final String style;
+  final String cover;
+  final int k;
+  final bool pinned;
+  final String tagsJson;
+  final String blocksJson;
+  final String? linkedItemId;
+  const NotePageRow({
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.dirty,
+    required this.id,
+    required this.title,
+    required this.emoji,
+    this.folderId,
+    required this.style,
+    required this.cover,
+    required this.k,
+    required this.pinned,
+    required this.tagsJson,
+    required this.blocksJson,
+    this.linkedItemId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    map['emoji'] = Variable<String>(emoji);
+    if (!nullToAbsent || folderId != null) {
+      map['folder_id'] = Variable<String>(folderId);
+    }
+    map['style'] = Variable<String>(style);
+    map['cover'] = Variable<String>(cover);
+    map['k'] = Variable<int>(k);
+    map['pinned'] = Variable<bool>(pinned);
+    map['tags_json'] = Variable<String>(tagsJson);
+    map['blocks_json'] = Variable<String>(blocksJson);
+    if (!nullToAbsent || linkedItemId != null) {
+      map['linked_item_id'] = Variable<String>(linkedItemId);
+    }
+    return map;
+  }
+
+  NotePagesCompanion toCompanion(bool nullToAbsent) {
+    return NotePagesCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      dirty: Value(dirty),
+      id: Value(id),
+      title: Value(title),
+      emoji: Value(emoji),
+      folderId: folderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(folderId),
+      style: Value(style),
+      cover: Value(cover),
+      k: Value(k),
+      pinned: Value(pinned),
+      tagsJson: Value(tagsJson),
+      blocksJson: Value(blocksJson),
+      linkedItemId: linkedItemId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedItemId),
+    );
+  }
+
+  factory NotePageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NotePageRow(
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      emoji: serializer.fromJson<String>(json['emoji']),
+      folderId: serializer.fromJson<String?>(json['folderId']),
+      style: serializer.fromJson<String>(json['style']),
+      cover: serializer.fromJson<String>(json['cover']),
+      k: serializer.fromJson<int>(json['k']),
+      pinned: serializer.fromJson<bool>(json['pinned']),
+      tagsJson: serializer.fromJson<String>(json['tagsJson']),
+      blocksJson: serializer.fromJson<String>(json['blocksJson']),
+      linkedItemId: serializer.fromJson<String?>(json['linkedItemId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'dirty': serializer.toJson<bool>(dirty),
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'emoji': serializer.toJson<String>(emoji),
+      'folderId': serializer.toJson<String?>(folderId),
+      'style': serializer.toJson<String>(style),
+      'cover': serializer.toJson<String>(cover),
+      'k': serializer.toJson<int>(k),
+      'pinned': serializer.toJson<bool>(pinned),
+      'tagsJson': serializer.toJson<String>(tagsJson),
+      'blocksJson': serializer.toJson<String>(blocksJson),
+      'linkedItemId': serializer.toJson<String?>(linkedItemId),
+    };
+  }
+
+  NotePageRow copyWith({
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    bool? dirty,
+    String? id,
+    String? title,
+    String? emoji,
+    Value<String?> folderId = const Value.absent(),
+    String? style,
+    String? cover,
+    int? k,
+    bool? pinned,
+    String? tagsJson,
+    String? blocksJson,
+    Value<String?> linkedItemId = const Value.absent(),
+  }) => NotePageRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    dirty: dirty ?? this.dirty,
+    id: id ?? this.id,
+    title: title ?? this.title,
+    emoji: emoji ?? this.emoji,
+    folderId: folderId.present ? folderId.value : this.folderId,
+    style: style ?? this.style,
+    cover: cover ?? this.cover,
+    k: k ?? this.k,
+    pinned: pinned ?? this.pinned,
+    tagsJson: tagsJson ?? this.tagsJson,
+    blocksJson: blocksJson ?? this.blocksJson,
+    linkedItemId: linkedItemId.present ? linkedItemId.value : this.linkedItemId,
+  );
+  NotePageRow copyWithCompanion(NotePagesCompanion data) {
+    return NotePageRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      emoji: data.emoji.present ? data.emoji.value : this.emoji,
+      folderId: data.folderId.present ? data.folderId.value : this.folderId,
+      style: data.style.present ? data.style.value : this.style,
+      cover: data.cover.present ? data.cover.value : this.cover,
+      k: data.k.present ? data.k.value : this.k,
+      pinned: data.pinned.present ? data.pinned.value : this.pinned,
+      tagsJson: data.tagsJson.present ? data.tagsJson.value : this.tagsJson,
+      blocksJson: data.blocksJson.present
+          ? data.blocksJson.value
+          : this.blocksJson,
+      linkedItemId: data.linkedItemId.present
+          ? data.linkedItemId.value
+          : this.linkedItemId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NotePageRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('emoji: $emoji, ')
+          ..write('folderId: $folderId, ')
+          ..write('style: $style, ')
+          ..write('cover: $cover, ')
+          ..write('k: $k, ')
+          ..write('pinned: $pinned, ')
+          ..write('tagsJson: $tagsJson, ')
+          ..write('blocksJson: $blocksJson, ')
+          ..write('linkedItemId: $linkedItemId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
+    deletedAt,
+    dirty,
+    id,
+    title,
+    emoji,
+    folderId,
+    style,
+    cover,
+    k,
+    pinned,
+    tagsJson,
+    blocksJson,
+    linkedItemId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotePageRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.dirty == this.dirty &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.emoji == this.emoji &&
+          other.folderId == this.folderId &&
+          other.style == this.style &&
+          other.cover == this.cover &&
+          other.k == this.k &&
+          other.pinned == this.pinned &&
+          other.tagsJson == this.tagsJson &&
+          other.blocksJson == this.blocksJson &&
+          other.linkedItemId == this.linkedItemId);
+}
+
+class NotePagesCompanion extends UpdateCompanion<NotePageRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<bool> dirty;
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String> emoji;
+  final Value<String?> folderId;
+  final Value<String> style;
+  final Value<String> cover;
+  final Value<int> k;
+  final Value<bool> pinned;
+  final Value<String> tagsJson;
+  final Value<String> blocksJson;
+  final Value<String?> linkedItemId;
+  final Value<int> rowid;
+  const NotePagesCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.emoji = const Value.absent(),
+    this.folderId = const Value.absent(),
+    this.style = const Value.absent(),
+    this.cover = const Value.absent(),
+    this.k = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.tagsJson = const Value.absent(),
+    this.blocksJson = const Value.absent(),
+    this.linkedItemId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NotePagesCompanion.insert({
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    required String id,
+    required String title,
+    this.emoji = const Value.absent(),
+    this.folderId = const Value.absent(),
+    this.style = const Value.absent(),
+    this.cover = const Value.absent(),
+    this.k = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.tagsJson = const Value.absent(),
+    this.blocksJson = const Value.absent(),
+    this.linkedItemId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       id = Value(id),
+       title = Value(title);
+  static Insertable<NotePageRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<bool>? dirty,
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? emoji,
+    Expression<String>? folderId,
+    Expression<String>? style,
+    Expression<String>? cover,
+    Expression<int>? k,
+    Expression<bool>? pinned,
+    Expression<String>? tagsJson,
+    Expression<String>? blocksJson,
+    Expression<String>? linkedItemId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (dirty != null) 'dirty': dirty,
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (emoji != null) 'emoji': emoji,
+      if (folderId != null) 'folder_id': folderId,
+      if (style != null) 'style': style,
+      if (cover != null) 'cover': cover,
+      if (k != null) 'k': k,
+      if (pinned != null) 'pinned': pinned,
+      if (tagsJson != null) 'tags_json': tagsJson,
+      if (blocksJson != null) 'blocks_json': blocksJson,
+      if (linkedItemId != null) 'linked_item_id': linkedItemId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NotePagesCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<bool>? dirty,
+    Value<String>? id,
+    Value<String>? title,
+    Value<String>? emoji,
+    Value<String?>? folderId,
+    Value<String>? style,
+    Value<String>? cover,
+    Value<int>? k,
+    Value<bool>? pinned,
+    Value<String>? tagsJson,
+    Value<String>? blocksJson,
+    Value<String?>? linkedItemId,
+    Value<int>? rowid,
+  }) {
+    return NotePagesCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      dirty: dirty ?? this.dirty,
+      id: id ?? this.id,
+      title: title ?? this.title,
+      emoji: emoji ?? this.emoji,
+      folderId: folderId ?? this.folderId,
+      style: style ?? this.style,
+      cover: cover ?? this.cover,
+      k: k ?? this.k,
+      pinned: pinned ?? this.pinned,
+      tagsJson: tagsJson ?? this.tagsJson,
+      blocksJson: blocksJson ?? this.blocksJson,
+      linkedItemId: linkedItemId ?? this.linkedItemId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (emoji.present) {
+      map['emoji'] = Variable<String>(emoji.value);
+    }
+    if (folderId.present) {
+      map['folder_id'] = Variable<String>(folderId.value);
+    }
+    if (style.present) {
+      map['style'] = Variable<String>(style.value);
+    }
+    if (cover.present) {
+      map['cover'] = Variable<String>(cover.value);
+    }
+    if (k.present) {
+      map['k'] = Variable<int>(k.value);
+    }
+    if (pinned.present) {
+      map['pinned'] = Variable<bool>(pinned.value);
+    }
+    if (tagsJson.present) {
+      map['tags_json'] = Variable<String>(tagsJson.value);
+    }
+    if (blocksJson.present) {
+      map['blocks_json'] = Variable<String>(blocksJson.value);
+    }
+    if (linkedItemId.present) {
+      map['linked_item_id'] = Variable<String>(linkedItemId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NotePagesCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('emoji: $emoji, ')
+          ..write('folderId: $folderId, ')
+          ..write('style: $style, ')
+          ..write('cover: $cover, ')
+          ..write('k: $k, ')
+          ..write('pinned: $pinned, ')
+          ..write('tagsJson: $tagsJson, ')
+          ..write('blocksJson: $blocksJson, ')
+          ..write('linkedItemId: $linkedItemId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SyncMetaTable extends SyncMeta
     with TableInfo<$SyncMetaTable, SyncMetaData> {
   @override
@@ -4446,6 +5832,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CountdownsTable countdowns = $CountdownsTable(this);
   late final $FocusSessionsTable focusSessions = $FocusSessionsTable(this);
   late final $RoutinesTable routines = $RoutinesTable(this);
+  late final $PageFoldersTable pageFolders = $PageFoldersTable(this);
+  late final $NotePagesTable notePages = $NotePagesTable(this);
   late final $SyncMetaTable syncMeta = $SyncMetaTable(this);
   late final Index itemsDate = Index(
     'items_date',
@@ -4467,6 +5855,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'focus_date',
     'CREATE INDEX focus_date ON focus_sessions (date)',
   );
+  late final Index pagesFolder = Index(
+    'pages_folder',
+    'CREATE INDEX pages_folder ON note_pages (folder_id)',
+  );
+  late final Index pagesUpdated = Index(
+    'pages_updated',
+    'CREATE INDEX pages_updated ON note_pages (updated_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4478,12 +5874,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     countdowns,
     focusSessions,
     routines,
+    pageFolders,
+    notePages,
     syncMeta,
     itemsDate,
     itemsType,
     logEntriesLog,
     logEntriesDate,
     focusDate,
+    pagesFolder,
+    pagesUpdated,
   ];
 }
 
@@ -6542,6 +7942,692 @@ typedef $$RoutinesTableProcessedTableManager =
       RoutineRow,
       PrefetchHooks Function()
     >;
+typedef $$PageFoldersTableCreateCompanionBuilder =
+    PageFoldersCompanion Function({
+      required int createdAt,
+      required int updatedAt,
+      Value<int?> deletedAt,
+      Value<bool> dirty,
+      required String id,
+      required String name,
+      Value<String> emoji,
+      Value<int> k,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+typedef $$PageFoldersTableUpdateCompanionBuilder =
+    PageFoldersCompanion Function({
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int?> deletedAt,
+      Value<bool> dirty,
+      Value<String> id,
+      Value<String> name,
+      Value<String> emoji,
+      Value<int> k,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+
+class $$PageFoldersTableFilterComposer
+    extends Composer<_$AppDatabase, $PageFoldersTable> {
+  $$PageFoldersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get emoji => $composableBuilder(
+    column: $table.emoji,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get k => $composableBuilder(
+    column: $table.k,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PageFoldersTableOrderingComposer
+    extends Composer<_$AppDatabase, $PageFoldersTable> {
+  $$PageFoldersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get emoji => $composableBuilder(
+    column: $table.emoji,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get k => $composableBuilder(
+    column: $table.k,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PageFoldersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PageFoldersTable> {
+  $$PageFoldersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get emoji =>
+      $composableBuilder(column: $table.emoji, builder: (column) => column);
+
+  GeneratedColumn<int> get k =>
+      $composableBuilder(column: $table.k, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+}
+
+class $$PageFoldersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PageFoldersTable,
+          PageFolderRow,
+          $$PageFoldersTableFilterComposer,
+          $$PageFoldersTableOrderingComposer,
+          $$PageFoldersTableAnnotationComposer,
+          $$PageFoldersTableCreateCompanionBuilder,
+          $$PageFoldersTableUpdateCompanionBuilder,
+          (
+            PageFolderRow,
+            BaseReferences<_$AppDatabase, $PageFoldersTable, PageFolderRow>,
+          ),
+          PageFolderRow,
+          PrefetchHooks Function()
+        > {
+  $$PageFoldersTableTableManager(_$AppDatabase db, $PageFoldersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PageFoldersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PageFoldersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PageFoldersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> emoji = const Value.absent(),
+                Value<int> k = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PageFoldersCompanion(
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                dirty: dirty,
+                id: id,
+                name: name,
+                emoji: emoji,
+                k: k,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int createdAt,
+                required int updatedAt,
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                required String id,
+                required String name,
+                Value<String> emoji = const Value.absent(),
+                Value<int> k = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PageFoldersCompanion.insert(
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                dirty: dirty,
+                id: id,
+                name: name,
+                emoji: emoji,
+                k: k,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PageFoldersTable, PageFolderRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PageFoldersTable,
+                    PageFolderRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PageFoldersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PageFoldersTable,
+      PageFolderRow,
+      $$PageFoldersTableFilterComposer,
+      $$PageFoldersTableOrderingComposer,
+      $$PageFoldersTableAnnotationComposer,
+      $$PageFoldersTableCreateCompanionBuilder,
+      $$PageFoldersTableUpdateCompanionBuilder,
+      (
+        PageFolderRow,
+        BaseReferences<_$AppDatabase, $PageFoldersTable, PageFolderRow>,
+      ),
+      PageFolderRow,
+      PrefetchHooks Function()
+    >;
+typedef $$NotePagesTableCreateCompanionBuilder = NotePagesCompanion Function({
+  required int createdAt,
+  required int updatedAt,
+  Value<int?> deletedAt,
+  Value<bool> dirty,
+  required String id,
+  required String title,
+  Value<String> emoji,
+  Value<String?> folderId,
+  Value<String> style,
+  Value<String> cover,
+  Value<int> k,
+  Value<bool> pinned,
+  Value<String> tagsJson,
+  Value<String> blocksJson,
+  Value<String?> linkedItemId,
+  Value<int> rowid,
+});
+typedef $$NotePagesTableUpdateCompanionBuilder = NotePagesCompanion Function({
+  Value<int> createdAt,
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
+  Value<bool> dirty,
+  Value<String> id,
+  Value<String> title,
+  Value<String> emoji,
+  Value<String?> folderId,
+  Value<String> style,
+  Value<String> cover,
+  Value<int> k,
+  Value<bool> pinned,
+  Value<String> tagsJson,
+  Value<String> blocksJson,
+  Value<String?> linkedItemId,
+  Value<int> rowid,
+});
+
+class $$NotePagesTableFilterComposer
+    extends Composer<_$AppDatabase, $NotePagesTable> {
+  $$NotePagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get emoji => $composableBuilder(
+    column: $table.emoji,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get folderId => $composableBuilder(
+    column: $table.folderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get style => $composableBuilder(
+    column: $table.style,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cover => $composableBuilder(
+    column: $table.cover,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get k => $composableBuilder(
+    column: $table.k,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagsJson => $composableBuilder(
+    column: $table.tagsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedItemId => $composableBuilder(
+    column: $table.linkedItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NotePagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $NotePagesTable> {
+  $$NotePagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get emoji => $composableBuilder(
+    column: $table.emoji,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get folderId => $composableBuilder(
+    column: $table.folderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get style => $composableBuilder(
+    column: $table.style,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cover => $composableBuilder(
+    column: $table.cover,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get k => $composableBuilder(
+    column: $table.k,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagsJson => $composableBuilder(
+    column: $table.tagsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedItemId => $composableBuilder(
+    column: $table.linkedItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NotePagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NotePagesTable> {
+  $$NotePagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get emoji =>
+      $composableBuilder(column: $table.emoji, builder: (column) => column);
+
+  GeneratedColumn<String> get folderId =>
+      $composableBuilder(column: $table.folderId, builder: (column) => column);
+
+  GeneratedColumn<String> get style =>
+      $composableBuilder(column: $table.style, builder: (column) => column);
+
+  GeneratedColumn<String> get cover =>
+      $composableBuilder(column: $table.cover, builder: (column) => column);
+
+  GeneratedColumn<int> get k =>
+      $composableBuilder(column: $table.k, builder: (column) => column);
+
+  GeneratedColumn<bool> get pinned =>
+      $composableBuilder(column: $table.pinned, builder: (column) => column);
+
+  GeneratedColumn<String> get tagsJson =>
+      $composableBuilder(column: $table.tagsJson, builder: (column) => column);
+
+  GeneratedColumn<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get linkedItemId => $composableBuilder(
+    column: $table.linkedItemId,
+    builder: (column) => column,
+  );
+}
+
+class $$NotePagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NotePagesTable,
+          NotePageRow,
+          $$NotePagesTableFilterComposer,
+          $$NotePagesTableOrderingComposer,
+          $$NotePagesTableAnnotationComposer,
+          $$NotePagesTableCreateCompanionBuilder,
+          $$NotePagesTableUpdateCompanionBuilder,
+          (
+            NotePageRow,
+            BaseReferences<_$AppDatabase, $NotePagesTable, NotePageRow>,
+          ),
+          NotePageRow,
+          PrefetchHooks Function()
+        > {
+  $$NotePagesTableTableManager(_$AppDatabase db, $NotePagesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NotePagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NotePagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NotePagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> emoji = const Value.absent(),
+                Value<String?> folderId = const Value.absent(),
+                Value<String> style = const Value.absent(),
+                Value<String> cover = const Value.absent(),
+                Value<int> k = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<String> tagsJson = const Value.absent(),
+                Value<String> blocksJson = const Value.absent(),
+                Value<String?> linkedItemId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NotePagesCompanion(
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                dirty: dirty,
+                id: id,
+                title: title,
+                emoji: emoji,
+                folderId: folderId,
+                style: style,
+                cover: cover,
+                k: k,
+                pinned: pinned,
+                tagsJson: tagsJson,
+                blocksJson: blocksJson,
+                linkedItemId: linkedItemId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int createdAt,
+                required int updatedAt,
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                required String id,
+                required String title,
+                Value<String> emoji = const Value.absent(),
+                Value<String?> folderId = const Value.absent(),
+                Value<String> style = const Value.absent(),
+                Value<String> cover = const Value.absent(),
+                Value<int> k = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<String> tagsJson = const Value.absent(),
+                Value<String> blocksJson = const Value.absent(),
+                Value<String?> linkedItemId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NotePagesCompanion.insert(
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                dirty: dirty,
+                id: id,
+                title: title,
+                emoji: emoji,
+                folderId: folderId,
+                style: style,
+                cover: cover,
+                k: k,
+                pinned: pinned,
+                tagsJson: tagsJson,
+                blocksJson: blocksJson,
+                linkedItemId: linkedItemId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$NotePagesTable, NotePageRow>(table),
+                  BaseReferences<_$AppDatabase, $NotePagesTable, NotePageRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NotePagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NotePagesTable,
+      NotePageRow,
+      $$NotePagesTableFilterComposer,
+      $$NotePagesTableOrderingComposer,
+      $$NotePagesTableAnnotationComposer,
+      $$NotePagesTableCreateCompanionBuilder,
+      $$NotePagesTableUpdateCompanionBuilder,
+      (
+        NotePageRow,
+        BaseReferences<_$AppDatabase, $NotePagesTable, NotePageRow>,
+      ),
+      NotePageRow,
+      PrefetchHooks Function()
+    >;
 typedef $$SyncMetaTableCreateCompanionBuilder = SyncMetaCompanion Function({
   required String key,
   required String value,
@@ -6698,6 +8784,10 @@ class $AppDatabaseManager {
       $$FocusSessionsTableTableManager(_db, _db.focusSessions);
   $$RoutinesTableTableManager get routines =>
       $$RoutinesTableTableManager(_db, _db.routines);
+  $$PageFoldersTableTableManager get pageFolders =>
+      $$PageFoldersTableTableManager(_db, _db.pageFolders);
+  $$NotePagesTableTableManager get notePages =>
+      $$NotePagesTableTableManager(_db, _db.notePages);
   $$SyncMetaTableTableManager get syncMeta =>
       $$SyncMetaTableTableManager(_db, _db.syncMeta);
 }

@@ -8,9 +8,11 @@ import 'composer_sheet.dart';
 import 'confirm_sheet.dart';
 import 'countdown_sheet.dart';
 import 'focus_sheet.dart';
+import 'folder_edit_sheet.dart';
 import 'item_sheet.dart';
 import 'log_menu_sheet.dart';
 import 'notification_health_sheet.dart';
+import 'page_templates_sheet.dart';
 import 'rollover_sheet.dart';
 import 'routines_sheet.dart';
 import 'sign_in_sheet.dart';
@@ -57,5 +59,9 @@ Widget? sheetFor(BuildContext context, WidgetRef ref, SheetRoute r) {
       return const RolloverSheet();
     case SheetKind.routines:
       return RoutinesSheet(targetDate: r.date);
+    case SheetKind.pageTemplates:
+      return PageTemplatesSheet(folderId: r.payload as String?, linkedItemId: r.id);
+    case SheetKind.folderEdit:
+      return FolderEditSheet(folderId: r.id);
   }
 }

@@ -10,7 +10,7 @@ part 'app_database.g.dart';
 ///
 /// `shareAcrossIsolates` is enabled so the background notification handlers
 /// (Snooze / Done, Phase 4) can open the same file safely.
-@DriftDatabase(tables: <Type>[Items, LogDefs, LogEntries, Countdowns, FocusSessions, Routines, SyncMeta])
+@DriftDatabase(tables: <Type>[Items, LogDefs, LogEntries, Countdowns, FocusSessions, Routines, PageFolders, NotePages, SyncMeta])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_open());
 
@@ -22,7 +22,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.onFile(Object file) : super(fileExecutor(file));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -32,9 +32,15 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: (m, from, to) async {
           if (from < 1) {
             await m.createAll();
-          } else if (from < 2) {
-            await m.createTable(focusSessions);
-            await m.createTable(routines);
+          } else {
+            if (from < 2) {
+              await m.createTable(focusSessions);
+              await m.createTable(routines);
+            }
+            if (from < 3) {
+              await m.createTable(pageFolders);
+              await m.createTable(notePages);
+            }
           }
         },
         beforeOpen: (details) async {
