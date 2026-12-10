@@ -10,8 +10,8 @@ import '../../data/models/countdown.dart';
 import '../../data/models/item.dart';
 import '../../domain/queries.dart';
 
-/// Builds the compact JSON snapshot consumed by the 5 Android home-screen
-/// AppWidgetProviders (`Todo`, `Calendar`, `Countdown`, `Agenda`, `QuickAdd`).
+/// Builds the compact JSON snapshot consumed by the 6 Android home-screen
+/// AppWidgetProviders (`Todo`, `Calendar`, `Countdown`, `Agenda`, `QuickAdd`, `Glance`).
 Map<String, Object?> buildWidgetSnapshot({
   required CalyxTokens tokens,
   required String today,
@@ -19,6 +19,7 @@ Map<String, Object?> buildWidgetSnapshot({
   required int weekStart,
   required List<Item> items,
   required List<Countdown> countdowns,
+  DateTime? now,
 }) {
   final tDate = pd(today);
   final firstOfMonth = DateTime(tDate.year, tDate.month, 1);
@@ -78,6 +79,38 @@ Map<String, Object?> buildWidgetSnapshot({
     });
   }
 
+  // 5. Today at a glance (events, tasks done, free time, and 07:00-23:00 timeline blocks).
+  final nowDt = now ?? DateTime.now();
+  final todayItems = itemsOn(items, today);
+  final todayEvents = todayItems.where((i) => i.type == ItemType.event).toList();
+  final todayTasks = items.where((i) => i.type == ItemType.task && i.date == today).toList();
+  final todayTasksDone = todayTasks.where((i) => i.done).length;
+  final freeMins = freeLeft(items, nowDt).round();
+  final freeLabel = freeMins <= 0
+      ? '0m'
+      : (freeMins >= 60 ? '${freeMins ~/ 60}h ${freeMins % 60}m' : '${freeMins}m');
+
+  final glanceBlocks = <Map<String, Object?>>[];
+  for (final it in todayItems) {
+    if (it.start == null) continue;
+    if (it.type != ItemType.event && it.type != ItemType.reminder) continue;
+    final startMin = minOf(it.start!);
+    final endMin = it.type == ItemType.event ? minOf(endOf(it)) : startMin + 12;
+    final c = colOf(it, tokens.ck, tokens.hi, tokens.md, tokens.lo);
+    glanceBlocks.add(<String, Object?>{
+      'id': it.id,
+      'title': it.title,
+      'loc': it.loc ?? '',
+      'time': it.type == ItemType.event
+          ? '${fmtT(it.start, hour: hour)} – ${fmtT(endOf(it), hour: hour)}'
+          : fmtT(it.start, hour: hour),
+      'startMin': startMin,
+      'endMin': endMin,
+      'isReminder': it.type == ItemType.reminder,
+      'color': c.toARGB32(),
+    });
+  }
+
   return <String, Object?>{
     'today': today,
     'hour': hour,
@@ -123,6 +156,14 @@ Map<String, Object?> buildWidgetSnapshot({
       'weekStart': weekStart,
       'todayCount': itemsOn(items, today).length,
       'cells': cells,
+    },
+    'glance': <String, Object?>{
+      'eventsCount': todayEvents.length,
+      'tasksDone': todayTasksDone,
+      'tasksTotal': todayTasks.length,
+      'freeLabel': freeLabel,
+      'nowMin': nowMin(nowDt),
+      'blocks': glanceBlocks,
     },
   };
 }

@@ -177,6 +177,9 @@ object WidgetStore {
 
         val qaIds = mgr.getAppWidgetIds(ComponentName(context, QuickAddWidgetProvider::class.java))
         if (qaIds.isNotEmpty()) QuickAddWidgetProvider().onUpdate(context, mgr, qaIds)
+
+        val glanceIds = mgr.getAppWidgetIds(ComponentName(context, GlanceWidgetProvider::class.java))
+        if (glanceIds.isNotEmpty()) GlanceWidgetProvider.updateWidgets(context, mgr, glanceIds)
     }
 
     fun themeColor(snap: JSONObject?, key: String, fallback: Int): Int {

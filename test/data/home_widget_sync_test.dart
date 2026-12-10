@@ -46,6 +46,7 @@ void main() {
           created: '2026-11-01',
         ),
       ],
+      now: DateTime(2026, 12, 9, 18, 0),
     );
 
     final tasks = snap['tasks']! as List<Map<String, Object?>>;
@@ -68,5 +69,14 @@ void main() {
     final cells = cal['cells']! as List<Map<String, Object?>>;
     expect(cells.length, 42);
     expect(cells.where((c) => c['isToday'] == true).length, 1);
+
+    final glance = snap['glance']! as Map<String, Object?>;
+    expect(glance['eventsCount'], 1);
+    expect(glance['tasksDone'], 0);
+    expect(glance['tasksTotal'], 1);
+    expect(glance['freeLabel'], '5h 0m');
+    final blocks = glance['blocks']! as List<Map<String, Object?>>;
+    expect(blocks.single['title'], 'Team standup');
+    expect(blocks.single['startMin'], 570);
   });
 }

@@ -209,6 +209,7 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
         weekStart: prefs?.week ?? 1,
         items: calItems,
         countdowns: countdowns,
+        now: ref.read(clockProvider).now(),
       );
       final encoded = jsonEncode(snap);
       if (encoded != _lastWidgetHash) {

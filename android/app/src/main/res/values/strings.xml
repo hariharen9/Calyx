@@ -5,4 +5,5 @@
     <string name="widget_countdown_desc">Live countdown to your next milestone or birthday.</string>
     <string name="widget_agenda_desc">Upcoming schedule across the next several days.</string>
     <string name="widget_quick_add_desc">Instant command bar, + Task, and + Event launcher.</string>
+    <string name="widget_glance_desc">Interactive Today at a glance timeline with events, tasks, and free time.</string>
 </resources>
