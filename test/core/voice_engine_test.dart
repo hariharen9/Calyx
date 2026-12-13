@@ -274,4 +274,34 @@ void main() {
     expect(a.drafts, isEmpty);
     expect(a.error, isNotNull);
   });
+
+  group('conversational speech and self-corrections', () {
+    test('resolves time, day, and full-phrase corrections', () {
+      final t = only('dentist at 4pm no wait 5pm');
+      expect(t.intent, VoiceIntent.event);
+      expect(t.start, '17:00');
+
+      final d = only('call sam tomorrow actually friday');
+      expect(d.date, '2026-10-16');
+
+      final s = only('pay rent scratch that buy groceries');
+      expect(s.intent, VoiceIntent.task);
+      expect(s.title, 'Buy groceries');
+    });
+
+    test('handles conversational task and schedule wrappers', () {
+      final e = only('schedule a call with Sam tomorrow at 3pm');
+      expect(e.intent, VoiceIntent.event);
+      expect(e.start, '15:00');
+
+      final t = only('I need to buy groceries tomorrow');
+      expect(t.intent, VoiceIntent.task);
+      expect(t.title, 'Buy groceries');
+      expect(t.date, '2026-10-15');
+
+      final r = only('I gotta stretch in 20 minutes');
+      expect(r.intent, VoiceIntent.reminder);
+      expect(r.start, '14:51');
+    });
+  });
 }

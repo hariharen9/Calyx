@@ -210,8 +210,29 @@ class VoiceEngine {
     if (navTarget != null && hasCue(low, VoiceLexicon.navigationCues)) return VoiceIntent.navigate;
 
     final eventNouns = hasCue(low, VoiceLexicon.eventNouns);
+    final scheduleCue = _startsWithAny(low, <String>[
+      'schedule ',
+      'book ',
+      'set up ',
+      'put on my calendar ',
+      'add to my calendar ',
+    ]);
+    final taskWrapper = _startsWithAny(low, <String>[
+      'i need to ',
+      'i have to ',
+      'i got to ',
+      'i gotta ',
+      'gotta ',
+      'do not forget to ',
+      'make sure i ',
+      'make sure to ',
+    ]);
     final taskVerbs = hasCue(low, VoiceLexicon.taskVerbs);
+    if (scheduleCue && !_produceVerbIn(low)) return VoiceIntent.event;
     if (eventNouns && !_produceVerbIn(low)) return VoiceIntent.event;
+    if (taskWrapper) {
+      return pnl.start != null && !pnl.allDay ? VoiceIntent.reminder : VoiceIntent.task;
+    }
     if (taskVerbs) {
       return pnl.start != null && !pnl.allDay ? VoiceIntent.reminder : VoiceIntent.task;
     }

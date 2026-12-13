@@ -52,6 +52,8 @@ class Prefs {
     this.voiceOnDevice = true,
     this.voiceAutoAdd = true,
     this.voiceLocale,
+    this.voiceEngine = 'whisper',
+    this.voiceWhisperModel = 'tiny.en',
   });
 
   final String theme;
@@ -94,6 +96,12 @@ class Prefs {
   /// BCP-47 locale for speech recognition; null uses the system language.
   final String? voiceLocale;
 
+  /// Speech recognition backend: `'whisper'` (offline whisper.cpp) or `'system'`.
+  final String voiceEngine;
+
+  /// Selected Whisper GGML model: `'tiny.en'`, `'base.en'`, `'tiny'`, or `'base'`.
+  final String voiceWhisperModel;
+
   /// Convenience used by the scheduler and legacy call sites.
   bool get hapticsEnabled => haptics != HapticsMode.off;
 
@@ -128,6 +136,8 @@ class Prefs {
     bool? voiceOnDevice,
     bool? voiceAutoAdd,
     String? voiceLocale,
+    String? voiceEngine,
+    String? voiceWhisperModel,
   }) =>
       Prefs(
         theme: theme ?? this.theme,
@@ -160,6 +170,8 @@ class Prefs {
         voiceOnDevice: voiceOnDevice ?? this.voiceOnDevice,
         voiceAutoAdd: voiceAutoAdd ?? this.voiceAutoAdd,
         voiceLocale: voiceLocale ?? this.voiceLocale,
+        voiceEngine: voiceEngine ?? this.voiceEngine,
+        voiceWhisperModel: voiceWhisperModel ?? this.voiceWhisperModel,
       );
 
   Map<String, Object?> toJson({bool includeLocal = true}) => <String, Object?>{
@@ -193,6 +205,8 @@ class Prefs {
         'voiceOnDevice': voiceOnDevice,
         'voiceAutoAdd': voiceAutoAdd,
         if (voiceLocale != null) 'voiceLocale': voiceLocale,
+        if (voiceEngine != 'whisper') 'voiceEngine': voiceEngine,
+        if (voiceWhisperModel != 'tiny.en') 'voiceWhisperModel': voiceWhisperModel,
       };
 
   String encode() => jsonEncode(toJson());
@@ -251,6 +265,10 @@ class Prefs {
       voiceOnDevice: pick<bool>('voiceOnDevice', true, isBool),
       voiceAutoAdd: pick<bool>('voiceAutoAdd', true, isBool),
       voiceLocale: j['voiceLocale'] is String ? j['voiceLocale'] as String : null,
+      voiceEngine: j['voiceEngine'] == 'system' ? 'system' : 'whisper',
+      voiceWhisperModel: const {'tiny.en', 'base.en', 'tiny', 'base'}.contains(j['voiceWhisperModel'])
+          ? j['voiceWhisperModel'] as String
+          : 'tiny.en',
     );
   }
 

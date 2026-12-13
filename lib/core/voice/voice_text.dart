@@ -65,7 +65,72 @@ String normalizeSpoken(String raw) {
   s = _periodOfDay(s);
   s = s.replaceAll(RegExp(r'\ba\s+m\b'), 'am');
   s = s.replaceAll(RegExp(r'\bp\s+m\b'), 'pm');
+  s = _resolveCorrections(s);
   s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return s;
+}
+
+/// Resolves natural self-corrections like "dentist at 4pm no wait 5pm" or
+/// "call sam tomorrow actually friday" or "pay rent scratch that buy milk".
+String _resolveCorrections(String input) {
+  var s = input;
+  for (final pivot in const <String>['scratch that', 'forget that', 'never mind that']) {
+    final idx = s.lastIndexOf(pivot);
+    if (idx >= 0) {
+      final after = s.substring(idx + pivot.length).trim();
+      if (after.isNotEmpty) s = after;
+    }
+  }
+
+  final pivotRe = RegExp(r'\b(?:no wait|wait no|actually|i mean|make that|or rather)\b');
+  for (var pass = 0; pass < 2; pass++) {
+    final m = pivotRe.firstMatch(s);
+    if (m == null) break;
+    final left = s.substring(0, m.start).trim();
+    final right = s.substring(m.end).trim();
+    if (right.isEmpty) {
+      s = left;
+      continue;
+    }
+    if (left.isEmpty) {
+      s = right;
+      continue;
+    }
+
+    final timeOnly = RegExp(
+      r'^(?:at\s+)?(?:\d{1,2}(?::\d{2})?\s*(?:am|pm)?|noon|midnight)$|^in\s+\d+\s*(?:m|min|mins|minute|minutes|h|hr|hrs|hour|hours)$',
+    );
+    final dayOnly = RegExp(
+      r'^(?:today|tonight|tomorrow|tmrw|yesterday|(?:this|next)\s+(?:week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$',
+    );
+
+    if (timeOnly.hasMatch(right)) {
+      final cleanRight = right.startsWith('at ') || right.startsWith('in ') ? right : 'at $right';
+      final leftTimeRe = RegExp(
+        r'(?:\bat\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b|\bin\s+\d+\s*(?:m|min|mins|minute|minutes|h|hr|hrs|hour|hours)\b|\b\d{1,2}:\d{2}\s*(?:am|pm)?\b|\b\d{1,2}\s*(?:am|pm)\b)(?!.*(?:\bat\s+\d|\bin\s+\d|\d:\d|\d\s*(?:am|pm)))',
+      );
+      if (leftTimeRe.hasMatch(left)) {
+        s = left.replaceFirst(leftTimeRe, cleanRight);
+      } else {
+        s = '$left $cleanRight';
+      }
+      continue;
+    }
+
+    if (dayOnly.hasMatch(right)) {
+      final leftDayRe = RegExp(
+        r'\b(?:today|tonight|tomorrow|tmrw|yesterday|(?:this|next)\s+(?:week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b(?!.*\b(?:today|tonight|tomorrow|tmrw|yesterday|(?:this|next)\s+\w+|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b)',
+      );
+      if (leftDayRe.hasMatch(left)) {
+        s = left.replaceFirst(leftDayRe, right);
+      } else {
+        s = '$left $right';
+      }
+      continue;
+    }
+
+    s = '$left $right';
+  }
   return s;
 }
 
