@@ -151,6 +151,8 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
         actions.goTab(Tab.track, sub: TrackTab.until);
       case 'open_item':
         if (id != null && id.isNotEmpty) actions.openItem(id, date: date);
+      case 'open_voice':
+        navCtl.openSheet(const SheetRoute(kind: SheetKind.voice, payload: 'quick'));
     }
   }
 

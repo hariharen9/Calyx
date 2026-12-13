@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('every mock icon parses into at least one primitive', () {
-    // The mock's ICONS object has exactly 35 entries.
-    expect(kIconMarkup.length, 35);
+    // The mock's ICONS object has 35 entries; voice adds `mic` and `wave`.
+    expect(kIconMarkup.length, 37);
     for (final entry in kIconMarkup.entries) {
       final elements = parseSvgMarkup(entry.value);
       expect(elements, isNotEmpty, reason: '${entry.key} produced no geometry');

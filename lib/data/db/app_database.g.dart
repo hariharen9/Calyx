@@ -169,6 +169,15 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _alertMeta = const VerificationMeta('alert');
+  @override
+  late final GeneratedColumn<String> alert = GeneratedColumn<String>(
+    'alert',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _doneMeta = const VerificationMeta('done');
   @override
   late final GeneratedColumn<bool> done = GeneratedColumn<bool>(
@@ -212,6 +221,7 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRow> {
     notes,
     repeatJson,
     pri,
+    alert,
     done,
     subsJson,
   ];
@@ -327,6 +337,12 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRow> {
         pri.isAcceptableOrUnknown(data['pri']!, _priMeta),
       );
     }
+    if (data.containsKey('alert')) {
+      context.handle(
+        _alertMeta,
+        alert.isAcceptableOrUnknown(data['alert']!, _alertMeta),
+      );
+    }
     if (data.containsKey('done')) {
       context.handle(
         _doneMeta,
@@ -412,6 +428,10 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRow> {
         DriftSqlType.string,
         data['${effectivePrefix}pri'],
       ),
+      alert: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}alert'],
+      ),
       done: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}done'],
@@ -451,6 +471,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
   final String? notes;
   final String? repeatJson;
   final String? pri;
+
+  /// Per-item alert override (`standard` | `loud`); null inherits prefs.alarm.
+  final String? alert;
   final bool done;
   final String subsJson;
   const ItemRow({
@@ -470,6 +493,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     this.notes,
     this.repeatJson,
     this.pri,
+    this.alert,
     required this.done,
     required this.subsJson,
   });
@@ -508,6 +532,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     if (!nullToAbsent || pri != null) {
       map['pri'] = Variable<String>(pri);
     }
+    if (!nullToAbsent || alert != null) {
+      map['alert'] = Variable<String>(alert);
+    }
     map['done'] = Variable<bool>(done);
     map['subs_json'] = Variable<String>(subsJson);
     return map;
@@ -539,6 +566,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           ? const Value.absent()
           : Value(repeatJson),
       pri: pri == null && nullToAbsent ? const Value.absent() : Value(pri),
+      alert: alert == null && nullToAbsent
+          ? const Value.absent()
+          : Value(alert),
       done: Value(done),
       subsJson: Value(subsJson),
     );
@@ -566,6 +596,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
       notes: serializer.fromJson<String?>(json['notes']),
       repeatJson: serializer.fromJson<String?>(json['repeatJson']),
       pri: serializer.fromJson<String?>(json['pri']),
+      alert: serializer.fromJson<String?>(json['alert']),
       done: serializer.fromJson<bool>(json['done']),
       subsJson: serializer.fromJson<String>(json['subsJson']),
     );
@@ -590,6 +621,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
       'notes': serializer.toJson<String?>(notes),
       'repeatJson': serializer.toJson<String?>(repeatJson),
       'pri': serializer.toJson<String?>(pri),
+      'alert': serializer.toJson<String?>(alert),
       'done': serializer.toJson<bool>(done),
       'subsJson': serializer.toJson<String>(subsJson),
     };
@@ -612,6 +644,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     Value<String?> notes = const Value.absent(),
     Value<String?> repeatJson = const Value.absent(),
     Value<String?> pri = const Value.absent(),
+    Value<String?> alert = const Value.absent(),
     bool? done,
     String? subsJson,
   }) => ItemRow(
@@ -631,6 +664,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     notes: notes.present ? notes.value : this.notes,
     repeatJson: repeatJson.present ? repeatJson.value : this.repeatJson,
     pri: pri.present ? pri.value : this.pri,
+    alert: alert.present ? alert.value : this.alert,
     done: done ?? this.done,
     subsJson: subsJson ?? this.subsJson,
   );
@@ -654,6 +688,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           ? data.repeatJson.value
           : this.repeatJson,
       pri: data.pri.present ? data.pri.value : this.pri,
+      alert: data.alert.present ? data.alert.value : this.alert,
       done: data.done.present ? data.done.value : this.done,
       subsJson: data.subsJson.present ? data.subsJson.value : this.subsJson,
     );
@@ -678,6 +713,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           ..write('notes: $notes, ')
           ..write('repeatJson: $repeatJson, ')
           ..write('pri: $pri, ')
+          ..write('alert: $alert, ')
           ..write('done: $done, ')
           ..write('subsJson: $subsJson')
           ..write(')'))
@@ -702,6 +738,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     notes,
     repeatJson,
     pri,
+    alert,
     done,
     subsJson,
   );
@@ -725,6 +762,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           other.notes == this.notes &&
           other.repeatJson == this.repeatJson &&
           other.pri == this.pri &&
+          other.alert == this.alert &&
           other.done == this.done &&
           other.subsJson == this.subsJson);
 }
@@ -746,6 +784,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
   final Value<String?> notes;
   final Value<String?> repeatJson;
   final Value<String?> pri;
+  final Value<String?> alert;
   final Value<bool> done;
   final Value<String> subsJson;
   final Value<int> rowid;
@@ -766,6 +805,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     this.notes = const Value.absent(),
     this.repeatJson = const Value.absent(),
     this.pri = const Value.absent(),
+    this.alert = const Value.absent(),
     this.done = const Value.absent(),
     this.subsJson = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -787,6 +827,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     this.notes = const Value.absent(),
     this.repeatJson = const Value.absent(),
     this.pri = const Value.absent(),
+    this.alert = const Value.absent(),
     this.done = const Value.absent(),
     this.subsJson = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -812,6 +853,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     Expression<String>? notes,
     Expression<String>? repeatJson,
     Expression<String>? pri,
+    Expression<String>? alert,
     Expression<bool>? done,
     Expression<String>? subsJson,
     Expression<int>? rowid,
@@ -833,6 +875,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
       if (notes != null) 'notes': notes,
       if (repeatJson != null) 'repeat_json': repeatJson,
       if (pri != null) 'pri': pri,
+      if (alert != null) 'alert': alert,
       if (done != null) 'done': done,
       if (subsJson != null) 'subs_json': subsJson,
       if (rowid != null) 'rowid': rowid,
@@ -856,6 +899,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     Value<String?>? notes,
     Value<String?>? repeatJson,
     Value<String?>? pri,
+    Value<String?>? alert,
     Value<bool>? done,
     Value<String>? subsJson,
     Value<int>? rowid,
@@ -877,6 +921,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
       notes: notes ?? this.notes,
       repeatJson: repeatJson ?? this.repeatJson,
       pri: pri ?? this.pri,
+      alert: alert ?? this.alert,
       done: done ?? this.done,
       subsJson: subsJson ?? this.subsJson,
       rowid: rowid ?? this.rowid,
@@ -934,6 +979,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     if (pri.present) {
       map['pri'] = Variable<String>(pri.value);
     }
+    if (alert.present) {
+      map['alert'] = Variable<String>(alert.value);
+    }
     if (done.present) {
       map['done'] = Variable<bool>(done.value);
     }
@@ -965,6 +1013,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
           ..write('notes: $notes, ')
           ..write('repeatJson: $repeatJson, ')
           ..write('pri: $pri, ')
+          ..write('alert: $alert, ')
           ..write('done: $done, ')
           ..write('subsJson: $subsJson, ')
           ..write('rowid: $rowid')
@@ -5904,6 +5953,7 @@ typedef $$ItemsTableCreateCompanionBuilder = ItemsCompanion Function({
   Value<String?> notes,
   Value<String?> repeatJson,
   Value<String?> pri,
+  Value<String?> alert,
   Value<bool> done,
   Value<String> subsJson,
   Value<int> rowid,
@@ -5925,6 +5975,7 @@ typedef $$ItemsTableUpdateCompanionBuilder = ItemsCompanion Function({
   Value<String?> notes,
   Value<String?> repeatJson,
   Value<String?> pri,
+  Value<String?> alert,
   Value<bool> done,
   Value<String> subsJson,
   Value<int> rowid,
@@ -6015,6 +6066,11 @@ class $$ItemsTableFilterComposer extends Composer<_$AppDatabase, $ItemsTable> {
 
   ColumnFilters<String> get pri => $composableBuilder(
     column: $table.pri,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get alert => $composableBuilder(
+    column: $table.alert,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6118,6 +6174,11 @@ class $$ItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get alert => $composableBuilder(
+    column: $table.alert,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get done => $composableBuilder(
     column: $table.done,
     builder: (column) => ColumnOrderings(column),
@@ -6188,6 +6249,9 @@ class $$ItemsTableAnnotationComposer
   GeneratedColumn<String> get pri =>
       $composableBuilder(column: $table.pri, builder: (column) => column);
 
+  GeneratedColumn<String> get alert =>
+      $composableBuilder(column: $table.alert, builder: (column) => column);
+
   GeneratedColumn<bool> get done =>
       $composableBuilder(column: $table.done, builder: (column) => column);
 
@@ -6239,6 +6303,7 @@ class $$ItemsTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<String?> repeatJson = const Value.absent(),
                 Value<String?> pri = const Value.absent(),
+                Value<String?> alert = const Value.absent(),
                 Value<bool> done = const Value.absent(),
                 Value<String> subsJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6259,6 +6324,7 @@ class $$ItemsTableTableManager
                 notes: notes,
                 repeatJson: repeatJson,
                 pri: pri,
+                alert: alert,
                 done: done,
                 subsJson: subsJson,
                 rowid: rowid,
@@ -6281,6 +6347,7 @@ class $$ItemsTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<String?> repeatJson = const Value.absent(),
                 Value<String?> pri = const Value.absent(),
+                Value<String?> alert = const Value.absent(),
                 Value<bool> done = const Value.absent(),
                 Value<String> subsJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6301,6 +6368,7 @@ class $$ItemsTableTableManager
                 notes: notes,
                 repeatJson: repeatJson,
                 pri: pri,
+                alert: alert,
                 done: done,
                 subsJson: subsJson,
                 rowid: rowid,

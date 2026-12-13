@@ -22,7 +22,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.onFile(Object file) : super(fileExecutor(file));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -40,6 +40,9 @@ class AppDatabase extends _$AppDatabase {
             if (from < 3) {
               await m.createTable(pageFolders);
               await m.createTable(notePages);
+            }
+            if (from < 4) {
+              await m.addColumn(items, items.alert);
             }
           }
         },

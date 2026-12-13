@@ -16,6 +16,7 @@ import 'page_templates_sheet.dart';
 import 'rollover_sheet.dart';
 import 'routines_sheet.dart';
 import 'sign_in_sheet.dart';
+import 'voice_sheet.dart';
 
 /// Maps a [SheetRoute] to its sheet widget. Kept separate from the host so
 /// the host only owns the entrance/exit animation.
@@ -63,5 +64,7 @@ Widget? sheetFor(BuildContext context, WidgetRef ref, SheetRoute r) {
       return PageTemplatesSheet(folderId: r.payload as String?, linkedItemId: r.id);
     case SheetKind.folderEdit:
       return FolderEditSheet(folderId: r.id);
+    case SheetKind.voice:
+      return VoiceSheet(quick: r.payload == 'quick');
   }
 }

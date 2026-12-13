@@ -4,10 +4,10 @@ import 'package:calyx/data/repos/drift_repos.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('schema version is 3 and migrates from empty', () async {
+  test('schema version is 4 and migrates from empty', () async {
     final db = AppDatabase.memory();
     addTearDown(db.close);
-    expect(db.schemaVersion, 3);
+    expect(db.schemaVersion, 4);
 
     // A freshly created database has the schema and every index.
     final indexes = await db.customSelect(
@@ -33,5 +33,22 @@ void main() {
     expect(row.subsJson, '[]');
     expect(row.k, 1);
     expect(row.allDay, isFalse);
+    expect(row.alert, isNull);
+  });
+
+  test('per-item alert style round-trips through the repository', () async {
+    final db = AppDatabase.memory();
+    addTearDown(db.close);
+    final repo = DriftItemsRepo(db);
+    await repo.upsert(const Item(
+      id: 'alarm',
+      type: ItemType.reminder,
+      title: 'Wake up',
+      date: '2026-10-15',
+      start: '06:30',
+      alert: 'loud',
+    ));
+    final item = (await repo.watchAll().first).single;
+    expect(item.alert, 'loud');
   });
 }

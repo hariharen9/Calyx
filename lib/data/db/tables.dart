@@ -30,6 +30,9 @@ class Items extends Table with SyncCols {
   TextColumn get notes => text().nullable()();
   TextColumn get repeatJson => text().nullable()(); // {"unit":"week","every":1,"days":[1,3]}
   TextColumn get pri => text().nullable()(); // high|med|low
+
+  /// Per-item alert override (`standard` | `loud`); null inherits prefs.alarm.
+  TextColumn get alert => text().nullable()();
   BoolColumn get done => boolean().withDefault(const Constant(false))();
   TextColumn get subsJson => text().withDefault(const Constant('[]'))(); // [{"t":"..","d":false}]
 

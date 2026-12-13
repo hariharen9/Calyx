@@ -103,7 +103,18 @@ class _CommandBarState extends ConsumerState<CommandBar> {
     final out = <CmdAction>[];
     if (raw.isEmpty) {
       out.addAll(<CmdAction>[
-        CmdAction(key: 'q1', section: 'Create', icon: 'cal', title: 'New event', sub: 'Date, time and repeat', run: () {
+        CmdAction(
+          key: 'q0',
+          section: 'Create',
+          icon: 'mic',
+          title: 'Voice capture',
+          sub: 'Speak a task, event, reminder, alarm or log',
+          run: () {
+            _close();
+            ref.read(navProvider.notifier).openSheet(const SheetRoute(kind: SheetKind.voice));
+          },
+        ),
+        CmdAction(key: 'q1', icon: 'cal', title: 'New event', sub: 'Date, time and repeat', run: () {
           _close();
           actions.compose(type: ItemType.event);
         }),
@@ -597,6 +608,20 @@ class _CommandBarState extends ConsumerState<CommandBar> {
                   ],
                 ),
               ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              _close();
+              ref.read(navProvider.notifier).openSheet(const SheetRoute(kind: SheetKind.voice));
+            },
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(color: t.accentSoft, shape: BoxShape.circle),
+              child: Center(child: CalyxIcon('mic', size: 18, color: t.accent)),
             ),
           ),
           const SizedBox(width: 8),

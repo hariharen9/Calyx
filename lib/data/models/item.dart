@@ -98,6 +98,7 @@ class Item {
     this.notes,
     this.repeat,
     this.pri,
+    this.alert,
     this.done = false,
     this.subs = const <Sub>[],
     this.createdAt = 0,
@@ -116,6 +117,10 @@ class Item {
   final String? notes;
   final Repeat? repeat;
   final String? pri;
+
+  /// Per-item alert override: `standard` or `loud`. Null inherits the global
+  /// Settings preference. Voice capture uses `loud` for spoken alarms.
+  final String? alert;
   final bool done;
   final List<Sub> subs;
   final int createdAt;
@@ -134,6 +139,7 @@ class Item {
     Object? notes = _unset,
     Object? repeat = _unset,
     Object? pri = _unset,
+    Object? alert = _unset,
     bool? done,
     List<Sub>? subs,
     int? createdAt,
@@ -152,6 +158,7 @@ class Item {
       notes: identical(notes, _unset) ? this.notes : notes as String?,
       repeat: identical(repeat, _unset) ? this.repeat : repeat as Repeat?,
       pri: identical(pri, _unset) ? this.pri : pri as String?,
+      alert: identical(alert, _unset) ? this.alert : alert as String?,
       done: done ?? this.done,
       subs: subs ?? this.subs,
       createdAt: createdAt ?? this.createdAt,
@@ -172,6 +179,7 @@ class Item {
         'notes': notes,
         'repeat': repeat?.toJson(),
         'pri': pri,
+        'alert': alert,
         'done': done,
         'subs': subs.map((s) => s.toJson()).toList(),
       };
@@ -191,6 +199,7 @@ class Item {
             ? Repeat.fromJson(Map<String, Object?>.from(j['repeat']! as Map))
             : null,
         pri: j['pri'] as String?,
+        alert: j['alert'] as String?,
         done: (j['done'] as bool?) ?? false,
         subs: ((j['subs'] as List<Object?>?) ?? const <Object?>[])
             .map((e) => Sub.fromJson(Map<String, Object?>.from(e! as Map)))

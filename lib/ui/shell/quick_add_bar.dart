@@ -7,9 +7,10 @@ import '../widgets/press.dart';
 /// `.cmdpill` on Home — opens the command bar. Mock copy:
 /// "Add or find anything" with the `dentist fri 4pm` hint.
 class CommandPill extends StatelessWidget {
-  const CommandPill({super.key, required this.onTap});
+  const CommandPill({super.key, required this.onTap, this.onVoice});
 
   final VoidCallback onTap;
+  final VoidCallback? onVoice;
 
   @override
   Widget build(BuildContext context) {
@@ -38,14 +39,30 @@ class CommandPill extends StatelessWidget {
                 style: context.tx.cmdPill,
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: t.surface2,
-                borderRadius: BorderRadius.circular(t.rSm),
+            if (onVoice != null)
+              Press(
+                onTap: onVoice,
+                scale: .9,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: t.accentSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: CalyxIcon('mic', size: 17, color: t.accent),
+                ),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: t.surface2,
+                  borderRadius: BorderRadius.circular(t.rSm),
+                ),
+                child: Text('dentist fri 4pm', style: context.tx.cmdPillKbd),
               ),
-              child: Text('dentist fri 4pm', style: context.tx.cmdPillKbd),
-            ),
           ],
         ),
       ),

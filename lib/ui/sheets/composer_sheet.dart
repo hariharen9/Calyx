@@ -19,6 +19,7 @@ class ComposerState {
   String customUnit = 'week';
   List<int> customDays = <int>[];
   String pri = 'med';
+  String alert = '';
   String loc = '';
   String notes = '';
   List<Sub> subs = <Sub>[];
@@ -94,6 +95,7 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
       c.end = it.end ?? '';
       c.allDay = it.allDay;
       c.pri = it.pri ?? 'med';
+      c.alert = it.alert ?? '';
       c.loc = it.loc ?? '';
       c.notes = it.notes ?? '';
       c.subs = List<Sub>.of(it.subs);
@@ -261,6 +263,7 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
               title: title,
               date: c.date,
               start: c.start,
+              alert: c.alert.isEmpty ? null : c.alert,
               loc: loc,
               notes: notes,
               k: c.k,
@@ -316,12 +319,13 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
             title: title,
             date: c.date,
             start: c.start,
+            alert: c.alert.isEmpty ? null : c.alert,
             k: c.k,
             repeat: rep,
             loc: loc,
             notes: notes,
           );
-          msg = 'Reminder set';
+          msg = c.alert == 'loud' ? 'Alarm set' : 'Reminder set';
         case ItemType.birthday:
           item = Item(
             id: id,
@@ -868,22 +872,40 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
             ],
           ),
         ),
-        if (prefs != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Row(
-              children: <Widget>[
-                CalyxIcon('bell', size: 18, color: t.muted),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Alert: ${prefs.alarm == 'loud' ? 'Loud alarm' : 'Standard notification'}',
-                    style: context.tx.srowSmall,
-                  ),
-                ),
-              ],
-            ),
+        Fld(
+          label: 'Alert style',
+          child: SegControl(
+            small: true,
+            margin: EdgeInsets.zero,
+            options: const <SegOption>[
+              SegOption('', 'App default'),
+              SegOption('standard', 'Standard'),
+              SegOption('loud', 'Loud alarm'),
+            ],
+            value: c.alert,
+            onHaptic: () => ref.read(appActionsProvider).buzz(Haptics.tapSmall),
+            onChanged: (v) => setState(() => c.alert = v),
           ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(
+            children: <Widget>[
+              CalyxIcon(c.alert == 'loud' ? 'bell' : 'clock', size: 18, color: t.muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  c.alert == 'loud'
+                      ? 'Full-screen alarm with a looping tone'
+                      : c.alert == 'standard'
+                          ? 'High-priority notification'
+                          : 'Uses the style chosen in Settings',
+                  style: context.tx.srowSmall,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

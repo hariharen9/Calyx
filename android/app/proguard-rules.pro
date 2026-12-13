@@ -5,6 +5,7 @@
 -keep class com.gdelataillade.alarm.** { *; }
 -keep class dev.fluttercommunity.workmanager.** { *; }
 -keep class com.baseflow.permissionhandler.** { *; }
+-keep class com.csdcorp.speech_to_text.** { *; }
 
 # Drift's generated queries are referenced by name at runtime.
 -keep class androidx.sqlite.** { *; }

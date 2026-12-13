@@ -32,6 +32,7 @@ enum SheetKind {
   routines,
   pageTemplates,
   folderEdit,
+  voice,
 }
 
 /// What a sheet is showing. Composer/edit forms carry their own screen state.

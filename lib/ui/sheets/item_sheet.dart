@@ -39,7 +39,8 @@ class ItemSheet extends ConsumerWidget {
     } else if (item.type == ItemType.reminder) {
       rows.add(('Date', longDate(date)));
       rows.add(('Time', fmtT(item.start, hour: hour)));
-      rows.add(('Alert', (prefs?.alarm ?? 'standard') == 'loud' ? 'Loud alarm' : 'Standard notification'));
+      final loud = item.alert == 'loud' || (item.alert == null && (prefs?.alarm ?? 'standard') == 'loud');
+      rows.add(('Alert', loud ? 'Loud alarm' : 'Standard notification'));
     } else {
       rows.add(('Date', longDate(date)));
     }

@@ -9,6 +9,7 @@ import '../core/nlp/parse_nl.dart';
 import '../core/recurrence/recurrence.dart';
 import '../core/time/date_utils.dart';
 import '../core/time/formatters.dart';
+import '../core/voice/voice_models.dart';
 import '../data/models/countdown.dart';
 import '../data/models/item.dart';
 import '../data/models/log_models.dart';
@@ -20,6 +21,7 @@ import '../data/repos/data_transfer.dart';
 import '../data/repos/demo_seeder.dart';
 import '../data/repos/repos.dart';
 import 'clock_providers.dart';
+import 'focus_controller.dart';
 import 'nav_state.dart';
 import 'account_providers.dart';
 import 'providers.dart';
@@ -91,6 +93,245 @@ class AppActions {
       }
     } catch (_) {
       toast(Assumptions.dbError);
+    }
+  }
+
+  // -- voice ----------------------------------------------------------------
+
+  Future<void> Function()? _lastVoiceUndo;
+
+  /// Applies one or more understood voice drafts atomically enough for the UI:
+  /// every write goes through the repositories, then a single Undo toast
+  /// reverses all of them in order.
+  Future<bool> voiceCommit(List<VoiceDraft> drafts, {String? editedTitle}) async {
+    final valid = drafts.where((d) => d.valid).toList();
+    if (valid.isEmpty) return false;
+    final undos = <Future<void> Function()>[];
+    var applied = 0;
+    final todayKey = today;
+
+    await guard(() async {
+      for (final d in valid) {
+        switch (d.intent) {
+          case VoiceIntent.countdown:
+            final title = (valid.length == 1 && editedTitle != null ? editedTitle : d.title).trim();
+            if (title.isEmpty) continue;
+            final id = newId();
+            await cdRepo.upsert(Countdown(
+              id: id,
+              title: title,
+              date: d.date ?? todayKey,
+              emoji: '🎯',
+              created: todayKey,
+            ));
+            undos.add(() => cdRepo.softDelete(id));
+          case VoiceIntent.event:
+          case VoiceIntent.task:
+          case VoiceIntent.reminder:
+          case VoiceIntent.alarm:
+          case VoiceIntent.birthday:
+            final type = d.intent.itemType;
+            if (type == null) continue;
+            final title = (valid.length == 1 && editedTitle != null ? editedTitle : d.title).trim();
+            if (title.isEmpty) continue;
+            final id = newId();
+            final item = Item(
+              id: id,
+              type: type,
+              title: title,
+              date: d.date,
+              start: d.start,
+              end: d.end,
+              allDay: d.allDay,
+              k: 1 + (items.length + applied) % 5,
+              loc: d.loc,
+              notes: d.notes,
+              repeat: d.repeat,
+              pri: d.pri,
+              alert: d.alert,
+            );
+            await itemsRepo.upsert(item);
+            undos.add(() => itemsRepo.softDelete(id));
+          case VoiceIntent.logEntry:
+            if (d.logId == null) continue;
+            final entryId = newId();
+            await logsRepo.addEntry(LogEntry(
+              id: entryId,
+              logId: d.logId!,
+              d: d.date ?? todayKey,
+              cost: d.cost ?? 0,
+              note: '',
+            ));
+            undos.add(() => logsRepo.deleteEntryForced(entryId));
+          case VoiceIntent.logCreate:
+            final logId = newId();
+            final entryId = newId();
+            await logsRepo.upsertDef(LogDef(
+              id: logId,
+              name: d.logName ?? d.title,
+              icon: d.icon ?? 'track',
+              target: d.logTarget ?? 30,
+              k: 1 + defs.length % 5,
+            ));
+            await logsRepo.addEntry(LogEntry(
+              id: entryId,
+              logId: logId,
+              d: d.date ?? todayKey,
+              cost: d.cost ?? 0,
+              note: '',
+            ));
+            undos.add(() async {
+              await logsRepo.deleteEntryForced(entryId);
+              await logsRepo.deleteDef(logId);
+            });
+          case VoiceIntent.completeTask:
+          case VoiceIntent.reopenTask:
+            if (d.targetId == null) continue;
+            final done = d.intent == VoiceIntent.completeTask;
+            await itemsRepo.setDone(d.targetId!, done);
+            undos.add(() => itemsRepo.setDone(d.targetId!, !done));
+          case VoiceIntent.deleteItem:
+            if (d.targetId == null) continue;
+            await itemsRepo.softDelete(d.targetId!);
+            undos.add(() => itemsRepo.restore(d.targetId!));
+          case VoiceIntent.createPage:
+            final page = kPageTemplates.first.instantiate(
+              customTitle: d.pageTitle ?? d.title,
+            );
+            await pagesRepo.upsert(page);
+            undos.add(() => pagesRepo.softDelete(page.id));
+          case VoiceIntent.focus:
+            await ref.read(focusControllerProvider.notifier).start(
+                  title: d.focusTitle ?? d.title,
+                  minutes: d.focusMinutes ?? (ref.read(prefsProvider).value?.focusDefaultMinutes ?? 25),
+                );
+            undos.add(() => ref.read(focusControllerProvider.notifier).cancel());
+          case VoiceIntent.navigate:
+            break;
+          case VoiceIntent.undo:
+          case VoiceIntent.cancel:
+          case VoiceIntent.unknown:
+            break;
+        }
+        applied++;
+      }
+    });
+
+    if (applied == 0) return false;
+
+    // Navigation commands route after the write pass; everything else stays on
+    // the current screen while the result toast shows.
+    for (final d in valid) {
+      if (d.intent == VoiceIntent.navigate) _applyVoiceNavigation(d.navTarget);
+    }
+
+    final createdTask = valid.where((d) => d.intent == VoiceIntent.task).toList();
+    if (createdTask.isNotEmpty) {
+      final dates = createdTask.map((d) => d.date).whereType<String>().toList()..sort();
+      final last = dates.isEmpty ? null : dates.last;
+      if (last == null) {
+        nav.setTaskTab(TaskTab.anytime);
+      } else if (last.compareTo(todayKey) <= 0) {
+        nav.setTaskTab(TaskTab.today);
+      } else {
+        nav.setTaskTab(TaskTab.upcoming);
+      }
+    }
+    final dated = valid
+        .where((d) => !d.intent.isTaskCommand && d.intent != VoiceIntent.navigate && d.date != null && d.date!.isNotEmpty)
+        .toList();
+    if (dated.isNotEmpty) {
+      final k = dated.last.date!;
+      final parsed = pd(k);
+      nav
+        ..setSelected(k)
+        ..setCal(parsed.year, parsed.month);
+    }
+
+    final summary = valid.length == 1 ? _voiceMessage(valid.first) : _voiceMultiMessage(valid);
+    Future<void> undo() async {
+      _lastVoiceUndo = null;
+      await guard(() async {
+        for (final u in undos.reversed) {
+          await u();
+        }
+      });
+    }
+
+    _lastVoiceUndo = undo;
+    buzz(const <int>[8, 22, 12]);
+    toast(summary, undo: undo);
+    return true;
+  }
+
+  /// Spoken "undo" after a voice capture.
+  Future<void> undoLastVoice() async {
+    final undo = _lastVoiceUndo;
+    if (undo == null) {
+      toast('Nothing to undo yet');
+      return;
+    }
+    await undo();
+    toast('Undone');
+  }
+
+  String _voiceMessage(VoiceDraft d) => switch (d.intent) {
+        VoiceIntent.event => 'Event added',
+        VoiceIntent.task => 'Task added',
+        VoiceIntent.reminder => 'Reminder set',
+        VoiceIntent.alarm => 'Alarm set',
+        VoiceIntent.birthday => 'Birthday added',
+        VoiceIntent.countdown => 'Countdown started',
+        VoiceIntent.logEntry => '${d.title} logged',
+        VoiceIntent.logCreate => 'Now tracking ${d.logName ?? d.title}',
+        VoiceIntent.completeTask => '${d.targetTitle ?? d.title} completed',
+        VoiceIntent.reopenTask => '${d.targetTitle ?? d.title} reopened',
+        VoiceIntent.deleteItem => 'Deleted ${d.targetTitle ?? d.title}',
+        VoiceIntent.createPage => 'Page created',
+        VoiceIntent.focus => 'Focus started',
+        VoiceIntent.navigate => 'Opened ${d.title}',
+        VoiceIntent.undo => 'Undone',
+        VoiceIntent.cancel => 'Cancelled',
+        VoiceIntent.unknown => 'Added',
+      };
+
+  String _voiceMultiMessage(List<VoiceDraft> drafts) {
+    final creates = drafts.where((d) => d.intent.isCreate).length;
+    if (creates == drafts.length) return 'Added ${drafts.length} things';
+    return 'Done · ${drafts.length} changes';
+  }
+
+  void _applyVoiceNavigation(String? target) {
+    if (target == null) return;
+    nav.closeSheet();
+    switch (target) {
+      case 'home':
+        nav.go(Tab.home, force: true);
+      case 'calendar':
+        nav
+          ..setCalView(CalView.month)
+          ..setSelected(today)
+          ..go(Tab.cal, force: true);
+        final d = pd(today);
+        nav.setCal(d.year, d.month);
+      case 'tasks':
+        nav.go(Tab.tasks, force: true);
+      case 'track':
+        nav.go(Tab.track, force: true);
+      case 'pages':
+        nav.go(Tab.pages, force: true);
+      case 'settings':
+        openSettings();
+      case 'insights':
+        openInsights();
+      case 'routines':
+        openRoutines(date: today);
+      case 'briefing':
+        openBriefing();
+      case 'rollover':
+        openRollover();
+      case 'focus':
+        openFocus();
     }
   }
 

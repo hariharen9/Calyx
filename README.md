@@ -56,26 +56,48 @@ Tap the sparkle FAB anywhere (or press `Search`) to type naturally — no rigid 
 | `log haircut`                               | Logs an entry on your _Haircut_ tracker                    |
 | `9am ist in new york` or `12 * 3 + 4`       | Instant inline timezone converter & calculator             |
 
-### 3. Polished Calendar (Month · Week · Agenda)
+### 3. Real Voice Capture (not a dictation box)
+
+Tap the mic on Home, in the command bar, in Settings, or on the **Calyx · Voice** home-screen widget. Calyx starts listening immediately, shows a live waveform and transcript, and understands the sentence — including spoken times ("four thirty", "quarter past six"), costs, fuzzy tracker names, and multi-part requests.
+
+| What you say                                             | What Calyx does                                             |
+| -------------------------------------------------------- | ----------------------------------------------------------- |
+| `Dentist Friday 4pm`                                     | Event, Friday 16:00–17:00                                   |
+| `Pay rent Friday high priority`                          | High-priority task due Friday                               |
+| `Remind me to stretch in twenty minutes`                 | Standard reminder at 14:51                                  |
+| `Wake me up at six thirty tomorrow`                      | **Loud alarm** (full-screen ring), tomorrow 06:30           |
+| `I got a haircut today for twenty five dollars`          | Log entry on **Haircut** with a $25 cost                    |
+| `Spent forty on petrol yesterday`                        | Backdated **Petrol** log entry with cost                    |
+| `Mark pay rent done` / `I finished the dishes`           | Completes the matching task with Undo                       |
+| `Buy milk and then call mom tomorrow`                    | Two captures, added together with one Undo                  |
+| `Start focus 25 minutes on writing`                      | Deep Focus session                                          |
+| `Open settings`, `show my tasks`, `new page weekly review` | Spoken navigation and creation                            |
+
+High-confidence single captures auto-add after a one-second countdown, with **Review first** always available. Everything else opens a review card with confidence, an editable title, one-tap type changes (Event / Task / Reminder / Alarm / Birthday / Countdown), and alternate tracker or item matches.
+
+Speech processing uses the OS recognizer, preferring **on-device** recognition when the language pack is installed. Audio is never stored by Calyx — only the words you confirm.
+
+### 4. Polished Calendar (Month · Week · Agenda)
 
 - **Month View:** Clean 6×7 grid with swipe-to-change-month, color-coded priority/category dots, overflow counts, and a detailed day breakdown below.
 - **Week View:** 7-day interactive strip, all-day chips, multi-column overlap layout, live current-time badge, and tap-any-hour scheduling.
 - **Agenda View:** Filterable stream (`All`, `Events`, `Tasks`, `Reminders`) with live counts, month dividers, and relative day badges.
 
-### 4. Tasks with Prominent, Inline Subtasks
+### 5. Tasks with Prominent, Inline Subtasks
 
 - Open tasks display their **subtasks directly on the task card** with a live progress pill (`2/3`) and inline completion bar.
 - Check off subtasks directly from the Tasks tab or Home, reorder/add/remove steps in the task detail sheet, and enjoy smooth strikethrough + collapse animations with instant **Undo**.
 
-### 5. Track: "Days Since" & "Days Until"
+### 6. Track: "Days Since" & "Days Until"
 
 - **Days Since:** Track recurring life/maintenance intervals (haircuts, water filters, car washes, workouts) with adaptive averages, due ratios, and cost/note logging.
 - **Days Until:** Live hero countdown (`days · hours · minutes · seconds`) plus automatic integration of your **Birthdays** with next-year rollover.
 
-### 6. Exact Alarms & Loud Reminders
+### 7. Exact Alarms & Loud Reminders
 
 - Local notifications planned over a rolling 45-day window via `workmanager` and exact alarms.
 - Optional **Loud Alarm** mode (`alarm`) with a looping tone, full-screen ring view, snooze, and dismiss — plus a built-in **Notification Health** sheet to check exact alarms, notification permissions, and battery optimization.
+- Per-item alert styles: a spoken “alarm” is loud even when the global default is a standard notification, and a spoken reminder stays standard even when the global default is loud.
 
 ---
 
@@ -86,6 +108,7 @@ Tap the sparkle FAB anywhere (or press `Search`) to type naturally — no rigid 
 | **No Telemetry**       | Zero analytics, zero ad SDKs, zero third-party trackers in `pubspec.yaml`                                            |
 | **Offline-First**      | SQLite (`drift`) with tombstone tracking for safe Undo & conflict-free sync                                          |
 | **Optional Firebase**  | `android/app/google-services.json` is optional — Gradle skips the `google-services` plugin automatically when absent |
+| **Voice Privacy**      | Speech recognition runs in Android’s recognizer (on-device when the language pack is installed). Calyx stores only the confirmed text, never audio. |
 | **Open Data Formats**  | Full JSON backup/restore and standard `.ics` (`VEVENT` / `VTODO`) import & export                                    |
 | **Permissive License** | Licensed under **Apache License 2.0**                                                                                |
 
@@ -139,6 +162,7 @@ To enable optional Email / Google Sign-In and Firestore sync on your own build:
 - **Time & Determinism:** `clock` (`clock.now()` everywhere so the entire test suite runs deterministically)
 - **Design System:** Custom token engine (`CalyxTokens`, `CalyxText`) with bundled SIL OFL fonts (`Outfit`, `Figtree`, `Anton`, `Archivo`, `Fredoka`, `Nunito`, `Geist`, `Geist Mono`) and SVG path icons (`path_drawing`)
 - **Scheduling:** `flutter_local_notifications`, `alarm`, `workmanager`, `timezone`
+- **Voice:** `speech_to_text` (Android `SpeechRecognizer`, on-device preferred), a bundled semantic lexicon, and a deterministic `VoiceEngine` (`lib/core/voice/`) covered by unit tests
 
 ---
 

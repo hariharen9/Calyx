@@ -41,7 +41,13 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
         ),
-        stg(1, CommandPill(onTap: () => ref.read(navProvider.notifier).setCommand(true))),
+        stg(
+          1,
+          CommandPill(
+            onTap: () => ref.read(navProvider.notifier).setCommand(true),
+            onVoice: () => ref.read(navProvider.notifier).openSheet(const SheetRoute(kind: SheetKind.voice)),
+          ),
+        ),
         const SizedBox(height: 12),
         _RitualBanner(now: now),
         const SizedBox(height: 12),

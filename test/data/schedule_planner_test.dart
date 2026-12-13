@@ -47,6 +47,41 @@ void main() {
     expect(alerts.firstWhere((a) => a.kind == 'event').loud, isFalse);
   });
 
+  test('a per-item alarm overrides the global standard style', () {
+    final loud = Item(
+      id: 'loud',
+      type: ItemType.reminder,
+      title: 'Wake up',
+      date: '2026-10-14',
+      start: '18:00',
+      alert: 'loud',
+    );
+    final quiet = Item(
+      id: 'quiet',
+      type: ItemType.reminder,
+      title: 'Stretch',
+      date: '2026-10-14',
+      start: '19:00',
+      alert: 'standard',
+    );
+    final alerts = planAlerts(<Item>[loud, quiet], const Prefs(alarm: 'standard'), now);
+    expect(alerts.firstWhere((a) => a.title == 'Wake up').loud, isTrue);
+    expect(alerts.firstWhere((a) => a.title == 'Stretch').loud, isFalse);
+  });
+
+  test('a per-item standard alert overrides a global loud style', () {
+    final quiet = Item(
+      id: 'quiet',
+      type: ItemType.reminder,
+      title: 'Quiet reminder',
+      date: '2026-10-14',
+      start: '18:00',
+      alert: 'standard',
+    );
+    final alerts = planAlerts(<Item>[quiet], const Prefs(alarm: 'loud'), now);
+    expect(alerts.single.loud, isFalse);
+  });
+
   test('events alert 10 minutes before the start with the location', () {
     final alerts = planAlerts(<Item>[ev('e', '2026-10-14', start: '16:30', loc: 'Meet, 4th floor')], const Prefs(), now);
     expect(alerts.single.when, DateTime(2026, 10, 14, 16, 20));

@@ -6,4 +6,5 @@
     <string name="widget_agenda_desc">Upcoming schedule across the next several days.</string>
     <string name="widget_quick_add_desc">Instant command bar, + Task, and + Event launcher.</string>
     <string name="widget_glance_desc">Interactive Today at a glance timeline with events, tasks, and free time.</string>
+    <string name="widget_voice_desc">Tap to speak. Turns a sentence into a task, event, reminder, alarm, log entry, or command.</string>
 </resources>

@@ -9,6 +9,7 @@ import 'account_sync_section.dart';
 import 'appearance_section.dart';
 import 'data_section.dart';
 import 'reminders_section.dart';
+import 'voice_section.dart';
 
 /// Settings page (`.page`): Look and feel, Calendar, Reminders and alarms,
 /// Account and sync, Your data and About.
@@ -96,6 +97,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ),
                     const Ssec('Reminders and alarms'),
                     RemindersSection(prefs: prefs),
+                    const Ssec('Voice'),
+                    const VoiceSection(),
                     const Ssec('Account and sync'),
                     const AccountSyncSection(),
                     const Ssec('Your data'),

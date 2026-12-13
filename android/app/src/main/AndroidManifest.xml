@@ -19,6 +19,19 @@
     <!-- Live read-only mirroring of Android / Google device calendars. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
+    <!-- Voice capture: the OS speech recognizer owns the microphone; Calyx
+         only receives text. Internet is used only when the recognizer falls
+         back to a network language pack. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
     <application
         android:label="Calyx"
         android:name="${applicationName}"
@@ -139,6 +152,18 @@
         </receiver>
 
         <receiver
+            android:name=".widgets.VoiceWidgetProvider"
+            android:exported="true"
+            android:label="Calyx · Voice">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calyx_widget_voice_info" />
+        </receiver>
+
+        <receiver
             android:name=".widgets.GlanceWidgetProvider"
             android:exported="true"
             android:label="Calyx · Today at a Glance">
@@ -158,6 +183,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
+        </intent>
+        <!-- speech_to_text: discover the device's RecognitionService. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
         <!-- Open the system settings screens from Notification health. -->
         <intent>

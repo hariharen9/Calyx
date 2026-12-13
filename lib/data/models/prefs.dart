@@ -44,6 +44,9 @@ class Prefs {
     this.mirrorDeviceCalendar = false,
     this.mirroredCalendarIds = const <String>[],
     this.taskOrder = const <String>[],
+    this.voiceOnDevice = true,
+    this.voiceAutoAdd = true,
+    this.voiceLocale,
   });
 
   final String theme;
@@ -71,6 +74,16 @@ class Prefs {
   final List<String> mirroredCalendarIds;
   final List<String> taskOrder;
 
+  /// Prefer the OS on-device recognizer (Android silently falls back to the
+  /// network recognizer when the language pack is missing).
+  final bool voiceOnDevice;
+
+  /// Commit a high-confidence voice capture without asking first.
+  final bool voiceAutoAdd;
+
+  /// BCP-47 locale for speech recognition; null uses the system language.
+  final String? voiceLocale;
+
   /// Convenience used by the scheduler and legacy call sites.
   bool get hapticsEnabled => haptics != HapticsMode.off;
 
@@ -97,6 +110,9 @@ class Prefs {
     bool? mirrorDeviceCalendar,
     List<String>? mirroredCalendarIds,
     List<String>? taskOrder,
+    bool? voiceOnDevice,
+    bool? voiceAutoAdd,
+    String? voiceLocale,
   }) =>
       Prefs(
         theme: theme ?? this.theme,
@@ -121,6 +137,9 @@ class Prefs {
         mirrorDeviceCalendar: mirrorDeviceCalendar ?? this.mirrorDeviceCalendar,
         mirroredCalendarIds: mirroredCalendarIds ?? this.mirroredCalendarIds,
         taskOrder: taskOrder ?? this.taskOrder,
+        voiceOnDevice: voiceOnDevice ?? this.voiceOnDevice,
+        voiceAutoAdd: voiceAutoAdd ?? this.voiceAutoAdd,
+        voiceLocale: voiceLocale ?? this.voiceLocale,
       );
 
   Map<String, Object?> toJson({bool includeLocal = true}) => <String, Object?>{
@@ -146,6 +165,9 @@ class Prefs {
         'mirrorDeviceCalendar': mirrorDeviceCalendar,
         if (mirroredCalendarIds.isNotEmpty) 'mirroredCalendarIds': mirroredCalendarIds,
         if (taskOrder.isNotEmpty) 'taskOrder': taskOrder,
+        'voiceOnDevice': voiceOnDevice,
+        'voiceAutoAdd': voiceAutoAdd,
+        if (voiceLocale != null) 'voiceLocale': voiceLocale,
       };
 
   String encode() => jsonEncode(toJson());
@@ -196,6 +218,9 @@ class Prefs {
       mirrorDeviceCalendar: pick<bool>('mirrorDeviceCalendar', false, isBool),
       mirroredCalendarIds: strList('mirroredCalendarIds'),
       taskOrder: strList('taskOrder'),
+      voiceOnDevice: pick<bool>('voiceOnDevice', true, isBool),
+      voiceAutoAdd: pick<bool>('voiceAutoAdd', true, isBool),
+      voiceLocale: j['voiceLocale'] is String ? j['voiceLocale'] as String : null,
     );
   }
 

@@ -42,6 +42,8 @@ const Map<String, String> kIconMarkup = <String, String>{
   'arrow': '<path d="M5 12h14M13 6l6 6-6 6"/>',
   'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>',
   'undo': '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  'mic': '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+  'wave': '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2M21 12h0"/>',
 };
 
 const List<String> kLogIcons = <String>['scissors', 'car', 'dumbbell', 'drop', 'fuel', 'leaf', 'pill', 'book'];

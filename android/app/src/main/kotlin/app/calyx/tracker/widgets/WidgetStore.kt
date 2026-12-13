@@ -180,6 +180,9 @@ object WidgetStore {
 
         val glanceIds = mgr.getAppWidgetIds(ComponentName(context, GlanceWidgetProvider::class.java))
         if (glanceIds.isNotEmpty()) GlanceWidgetProvider.updateWidgets(context, mgr, glanceIds)
+
+        val voiceIds = mgr.getAppWidgetIds(ComponentName(context, VoiceWidgetProvider::class.java))
+        if (voiceIds.isNotEmpty()) VoiceWidgetProvider().onUpdate(context, mgr, voiceIds)
     }
 
     fun themeColor(snap: JSONObject?, key: String, fallback: Int): Int {

@@ -57,6 +57,12 @@ int fnv1a31(String input) {
 int notificationId(String itemId, String date, String kind, {bool snooze = false}) =>
     fnv1a31('$itemId|$date|$kind${snooze ? '|snooze' : ''}');
 
+/// Whether this item rings as a loud alarm. A per-item alert overrides the
+/// global preference; only reminders can be loud (PLAN.md 5.8).
+bool isLoudAlert(Item item, Prefs prefs) =>
+    item.type == ItemType.reminder &&
+    (item.alert == 'loud' || (item.alert == null && prefs.alarm == 'loud'));
+
 /// Plans every alert in the horizon. Pure: same inputs, same list.
 ///
 /// Rules (PLAN.md 5.8):
@@ -76,7 +82,6 @@ List<PlannedAlert> planAlerts(
 }) {
   final today = ymd(now);
   final out = <PlannedAlert>[];
-  final loud = prefs.alarm == 'loud';
 
   for (final item in items) {
     final date = item.date;
@@ -109,7 +114,7 @@ List<PlannedAlert> planAlerts(
           if (start == null) continue;
           when = atTime(k, start);
           body = 'Reminder';
-          isLoud = loud;
+          isLoud = isLoudAlert(item, prefs);
         case ItemType.event:
           final start = item.start;
           if (item.allDay || start == null) continue;
