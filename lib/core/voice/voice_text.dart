@@ -1,53 +1,56 @@
-import 'dart:math' as math;
-
-import 'voice_lexicon.dart';
+part of 'voice_engine.dart';
 
 // ---------------------------------------------------------------------------
 // Normalization
 // ---------------------------------------------------------------------------
 
 const Map<String, String> _contractions = <String, String>{
+  'i am': 'i am',
   "i'm": 'i am',
-  "i've": 'i have',
-  "i'll": 'i will',
   "i'd": 'i would',
-  "don't": 'do not',
-  "doesn't": 'does not',
-  "didn't": 'did not',
-  "can't": 'cannot',
-  'cannot': 'cannot',
-  "won't": 'will not',
-  "wouldn't": 'would not',
-  "couldn't": 'could not',
-  "shouldn't": 'should not',
-  "isn't": 'is not',
-  "aren't": 'are not',
-  "wasn't": 'was not',
-  "weren't": 'were not',
-  "it's": 'it is',
+  "i'll": 'i will',
+  "i've": 'i have',
+  "you're": 'you are',
+  "we're": 'we are',
+  'weve': 'we have',
+  'thats': 'that is',
   "that's": 'that is',
+  "it's": 'it is',
   "there's": 'there is',
   "let's": 'let us',
-  "we're": 'we are',
-  "they're": 'they are',
-  "you're": 'you are',
-  "he's": 'he is',
-  "she's": 'she is',
-  "what's": 'what is',
-  "where's": 'where is',
+  "don't": 'do not',
+  'dont': 'do not',
+  "doesn't": 'does not',
+  'doesnt': 'does not',
+  "didn't": 'did not',
+  'didnt': 'did not',
+  "can't": 'cannot',
+  'cant': 'cannot',
+  "won't": 'will not',
+  'wont': 'will not',
+  "shouldn't": 'should not',
+  "couldn't": 'could not',
+  "isn't": 'is not',
+  "wasn't": 'was not',
 };
 
 /// Lowercases, strips punctuation that speech recognizers sprinkle in, removes
 /// wake words and filler, and turns spoken times/numbers into digits so the
-/// existing `parseNL` grammar can consume them.
+/// shared `parseNL` grammar can consume them.
 String normalizeSpoken(String raw) {
   var s = raw.trim().toLowerCase();
-  s = s.replaceAll('\u2019', "'").replaceAll('\u2018', "'");
+  final q1 = String.fromCharCode(0x2019);
+  final q2 = String.fromCharCode(0x2018);
+  s = s.replaceAll(q1, "'").replaceAll(q2, "'");
   // Protect decimal points and clock colons from punctuation cleanup.
-  s = s.replaceAllMapped(RegExp(r'(\d)\.(\d)'), (m) => '${m[1]}\u0001${m[2]}');
-  s = s.replaceAllMapped(RegExp(r'(\d):(\d)'), (m) => '${m[1]}\u0002${m[2]}');
+  final decimal = RegExp(r'(\d)\.(\d)');
+  final colon = RegExp(r'(\d):(\d)');
+  final dot = String.fromCharCode(1);
+  final cln = String.fromCharCode(2);
+  s = s.replaceAllMapped(decimal, (m) => '${m[1]}$dot${m[2]}');
+  s = s.replaceAllMapped(colon, (m) => '${m[1]}$cln${m[2]}');
   s = s.replaceAll(RegExp(r'[.,;:!?()\[\]{}"“”…]'), ' ');
-  s = s.replaceAll('\u0001', '.').replaceAll('\u0002', ':');
+  s = s.replaceAll(dot, '.').replaceAll(cln, ':');
   s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
 
   for (final entry in _contractions.entries) {
@@ -58,13 +61,15 @@ String normalizeSpoken(String raw) {
   s = _stripFillers(s);
   s = _stripWakeWords(s);
   s = _stripFillers(s);
+  s = _stripTrailingPoliteness(s);
+  s = _units(s);
   s = _quarterAndHalf(s);
   s = _oclock(s);
-  s = _convertNumberWords(s);
-  s = _units(s);
+  s = _spokenClock(s);
   s = _periodOfDay(s);
   s = s.replaceAll(RegExp(r'\ba\s+m\b'), 'am');
   s = s.replaceAll(RegExp(r'\bp\s+m\b'), 'pm');
+  s = _convertNumberWords(s);
   s = _resolveCorrections(s);
   s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
   return s;
@@ -161,54 +166,47 @@ String _stripFillers(String s) {
   return out.join(' ');
 }
 
-const Set<String> _minuteWords = <String>{
-  'oh',
-  'zero',
-  'five',
-  'ten',
-  'fifteen',
-  'twenty',
-  'twentyfive',
-  'thirty',
-  'thirtyfive',
-  'forty',
-  'fortyfive',
-  'fifty',
-  'fiftyfive',
-};
+/// "…please", "…thanks", "…for me" at the end of a request.
+String _stripTrailingPoliteness(String s) {
+  var out = s;
+  for (var pass = 0; pass < 3; pass++) {
+    final next = out
+        .replaceAll(RegExp(r'(?:,\s*|\s+)(?:please|thanks|thank you|for me|okay|ok)\s*$'), '')
+        .trim();
+    if (next == out) break;
+    out = next;
+  }
+  return out;
+}
 
 String? _spellHour(String raw) {
   final n = int.tryParse(raw);
   if (n != null && n >= 1 && n <= 12) return '$n';
-  const hours = <String>[
-    'one',
-    'two',
-    'three',
-    'four',
-    'five',
-    'six',
-    'seven',
-    'eight',
-    'nine',
-    'ten',
-    'eleven',
-    'twelve',
-  ];
-  final idx = hours.indexOf(raw);
+  final idx = kHourWords.indexOf(raw);
   return idx < 0 ? null : '${idx + 1}';
 }
 
+const String _hourAlt = r'(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)';
+const String _minuteAlt = r'(oh|zero|five|ten|fifteen|twenty(?: five)?|thirty(?: five)?|forty(?: five)?|fifty(?: five)?)';
+
+/// "quarter past six", "half past four", "quarter to seven", "twenty past nine".
 String _quarterAndHalf(String s) {
-  const hourPattern = r'(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)';
-  s = s.replaceAllMapped(RegExp(r'\b(quarter|half)\s+(past|to)\s+' + hourPattern + r'\b'), (m) {
-    final hour = int.tryParse(_spellHour(m[3]!) ?? '');
-    if (hour == null) return m[0]!;
-    if (m[2] == 'to') {
-      final h = hour == 1 ? 12 : hour - 1;
-      return '$h:${m[1] == 'quarter' ? '45' : '30'}';
-    }
-    return '$hour:${m[1] == 'quarter' ? '15' : '30'}';
-  });
+  s = s.replaceAllMapped(
+    RegExp(r'\b(quarter|half|three quarters)\s+(past|after|to)\s+' + _hourAlt + r'\b'),
+    (m) {
+      final out = quarterHour(m[1]!, m[2] == 'to' ? 'to' : 'past', m[3]!);
+      return out ?? m[0]!;
+    },
+  );
+  s = s.replaceAllMapped(
+    RegExp(r'\b(twenty(?: five)?|ten|twenty five|forty(?: five)?)\s+(past|after)\s+' + _hourAlt + r'\b'),
+    (m) {
+      final mins = parseNumber(m[1]!);
+      final hour = parseNumber(m[3]!);
+      if (mins == null || hour == null || mins < 1 || mins > 59) return m[0]!;
+      return '$hour:${mins.toString().padLeft(2, '0')}';
+    },
+  );
   return s;
 }
 
@@ -219,170 +217,17 @@ String _oclock(String s) {
   );
 }
 
-const Map<String, int> _ones = <String, int>{
-  'zero': 0,
-  'one': 1,
-  'two': 2,
-  'three': 3,
-  'four': 4,
-  'five': 5,
-  'six': 6,
-  'seven': 7,
-  'eight': 8,
-  'nine': 9,
-  'ten': 10,
-  'eleven': 11,
-  'twelve': 12,
-  'thirteen': 13,
-  'fourteen': 14,
-  'fifteen': 15,
-  'sixteen': 16,
-  'seventeen': 17,
-  'eighteen': 18,
-  'nineteen': 19,
-};
-
-const Map<String, int> _tens = <String, int>{
-  'twenty': 20,
-  'thirty': 30,
-  'forty': 40,
-  'fifty': 50,
-  'sixty': 60,
-  'seventy': 70,
-  'eighty': 80,
-  'ninety': 90,
-};
-
-bool _isNumberWord(String w) => _ones.containsKey(w) || _tens.containsKey(w) || w == 'hundred' || w == 'thousand';
-
-int _numberValue(List<String> words) {
-  var total = 0;
-  var current = 0;
-  for (final w in words) {
-    if (_ones.containsKey(w)) {
-      current += _ones[w]!;
-    } else if (_tens.containsKey(w)) {
-      current += _tens[w]!;
-    } else if (w == 'hundred') {
-      current = (current == 0 ? 1 : current) * 100;
-    } else if (w == 'thousand') {
-      total += (current == 0 ? 1 : current) * 1000;
-      current = 0;
-    }
-  }
-  return total + current;
-}
-
-const Set<String> _numberUnits = <String>{
-  'second',
-  'seconds',
-  'sec',
-  'secs',
-  'minute',
-  'minutes',
-  'min',
-  'mins',
-  'm',
-  'hour',
-  'hours',
-  'hr',
-  'hrs',
-  'h',
-  'day',
-  'days',
-  'week',
-  'weeks',
-  'month',
-  'months',
-  'year',
-  'years',
-  'dollar',
-  'dollars',
-  'buck',
-  'bucks',
-  'usd',
-  'euro',
-  'euros',
-  'eur',
-  'pound',
-  'pounds',
-  'gbp',
-  'percent',
-  'times',
-};
-
-const Set<String> _numberCues = <String>{
-  'at',
-  'by',
-  'in',
-  'for',
-  'every',
-  'after',
-  'before',
-  'spent',
-  'paid',
-  'cost',
-  'costs',
-  'costing',
-  'about',
-  'around',
-  'until',
-  'till',
-  'from',
-  'wake',
-  'than',
-};
-
-String _convertNumberWords(String s) {
-  final tokens = s.split(' ');
-  final out = <String>[];
-  var i = 0;
-  while (i < tokens.length) {
-    final token = tokens[i];
-    if (!_isNumberWord(token)) {
-      out.add(token);
-      i++;
-      continue;
-    }
-    var j = i;
-    final seq = <String>[];
-    while (j < tokens.length && _isNumberWord(tokens[j])) {
-      seq.add(tokens[j]);
-      j++;
-    }
-    final next = j < tokens.length ? tokens[j] : '';
-    final prev = out.isNotEmpty ? out.last : '';
-
-    // "four thirty" -> 4:30, "four oh five" -> 4:05.
-    final first = _ones[seq.first];
-    if (seq.length == 2 && first != null && first >= 1 && first <= 12 && _minuteWords.contains(seq[1])) {
-      final minute = _numberValue(<String>[seq[1]]);
-      out.add('$first:${minute.toString().padLeft(2, '0')}');
-      i = j;
-      continue;
-    }
-    if (seq.length == 3 &&
-        first != null &&
-        first >= 1 &&
-        first <= 12 &&
-        (seq[1] == 'oh' || seq[1] == 'zero') &&
-        _ones.containsKey(seq[2]) &&
-        _ones[seq[2]]! < 10) {
-      out.add('$first:0${_ones[seq[2]]}');
-      i = j;
-      continue;
-    }
-
-    final followedByUnit = _numberUnits.contains(next) || next == 'am' || next == 'pm';
-    final afterCue = _numberCues.contains(prev);
-    if (followedByUnit || afterCue) {
-      out.add('${_numberValue(seq)}');
-    } else {
-      out.addAll(seq);
-    }
-    i = j;
-  }
-  return out.join(' ');
+/// "four thirty" → "4:30", "nine forty five" → "9:45", "twelve oh five" → "12:05".
+/// Only converts inside a time context (at/by/from/to or a trailing am/pm) so
+/// "twenty five dollars" is left alone.
+String _spokenClock(String s) {
+  final re = RegExp(
+    r'\b' + _hourAlt + r'\s+' + _minuteAlt + r'\b(?=\s*(?:am|pm|in the|at\b|by\b|from\b|to\b|$))',
+  );
+  return s.replaceAllMapped(re, (m) {
+    final out = clockFromWords(m[1]!, m[2]!);
+    return out ?? m[0]!;
+  });
 }
 
 String _units(String s) {
@@ -430,6 +275,50 @@ String _periodOfDay(String s) {
   return s;
 }
 
+const Set<String> _numberUnits = <String>{
+  'second', 'seconds', 'sec', 'secs', 'minute', 'minutes', 'min', 'mins', 'm',
+  'hour', 'hours', 'hr', 'hrs', 'h', 'day', 'days', 'week', 'weeks', 'month', 'months',
+  'year', 'years', 'dollar', 'dollars', 'buck', 'bucks', 'usd', 'euro', 'euros', 'eur',
+  'pound', 'pounds', 'gbp', 'percent', 'times', 'am', 'pm',
+};
+
+const Set<String> _numberCues = <String>{
+  'at', 'by', 'in', 'for', 'every', 'after', 'before', 'spent', 'paid', 'cost', 'costs',
+  'costing', 'about', 'around', 'until', 'till', 'from', 'wake', 'than', 'next',
+};
+
+String _convertNumberWords(String s) {
+  final tokens = s.split(' ');
+  final out = <String>[];
+  var i = 0;
+  while (i < tokens.length) {
+    final token = tokens[i];
+    if (!isNumberWord(token)) {
+      out.add(token);
+      i++;
+      continue;
+    }
+    var j = i;
+    final seq = <String>[];
+    while (j < tokens.length && isNumberWord(tokens[j])) {
+      seq.add(tokens[j]);
+      j++;
+    }
+    final next = j < tokens.length ? tokens[j] : '';
+    final prev = out.isNotEmpty ? out.last : '';
+    // Convert only where a number is expected: before a unit or after a cue.
+    // A trailing run is handled by the clock converters above, and leaving it
+    // as words keeps titles like "two trees" intact.
+    if (_numberUnits.contains(next) || _numberCues.contains(prev)) {
+      out.add('${numberValue(seq)}');
+    } else {
+      out.addAll(seq);
+    }
+    i = j;
+  }
+  return out.join(' ');
+}
+
 // ---------------------------------------------------------------------------
 // Titles, commands and costs
 // ---------------------------------------------------------------------------
@@ -471,7 +360,7 @@ String cleanTitle(String raw, {String fallback = ''}) {
       s = s.substring(0, s.length - cue.length - 1).trim();
     }
   }
-  s = s.replaceFirst(RegExp(r'^(?:to|that|about|for)\s+', caseSensitive: false), '').trim();
+  s = s.replaceFirst(RegExp(r'^(?:to|that|about|for|on|at)\s+', caseSensitive: false), '').trim();
   s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
   s = s.replaceAll(RegExp(r'^[,.;:!?]+|[,.;:!?]+$'), '').trim();
   if (s.isEmpty) return fallback;
@@ -545,7 +434,7 @@ String? findCue(String text, Set<String> cues) {
 }
 
 /// Derives a log name from a spoken sentence such as
-/// "I got a haircut today" -> "Haircut".
+/// "I got a haircut today" -> "Haircut", "watered the plants" -> "Plants".
 String logNameFrom(String text) {
   text = stripPrefixes(text, VoiceLexicon.logVerbs);
   text = stripPrefixes(text, <String>[
@@ -658,7 +547,7 @@ int levenshtein(String a, String b) {
       final insert = curr[j] + 1;
       final delete = prev[j + 1] + 1;
       final substitute = prev[j] + cost;
-      curr[j + 1] = math.min(math.min(insert, delete), substitute);
+      curr[j + 1] = insert < delete ? (insert < substitute ? insert : substitute) : (delete < substitute ? delete : substitute);
     }
     final swap = prev;
     prev = curr;
@@ -675,8 +564,8 @@ double similarity(String a, String b) {
   if (ka.isEmpty || kb.isEmpty) return 0;
   if (ka == kb) return 1;
   if (ka.contains(kb) || kb.contains(ka)) {
-    final shorter = math.min(ka.length, kb.length);
-    final longer = math.max(ka.length, kb.length);
+    final shorter = ka.length < kb.length ? ka.length : kb.length;
+    final longer = ka.length < kb.length ? kb.length : ka.length;
     return .85 + .15 * (shorter / longer);
   }
   final ta = ka.split(' ').toSet();
@@ -685,9 +574,9 @@ double similarity(String a, String b) {
   for (final t in ta) {
     if (tb.contains(t)) overlap++;
   }
-  final token = overlap / math.max(ta.length, tb.length);
-  final lev = 1 - levenshtein(ka, kb) / math.max(ka.length, kb.length);
-  return math.max(token, lev);
+  final token = overlap / (ta.length > tb.length ? ta.length : tb.length);
+  final lev = 1 - levenshtein(ka, kb) / (ka.length > kb.length ? ka.length : kb.length);
+  return token > lev ? token : lev;
 }
 
 /// Splits a spoken utterance into multiple captures when the user explicitly
@@ -696,7 +585,7 @@ double similarity(String a, String b) {
 List<String> splitUtterances(String text) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) return const <String>[];
-  final explicit = RegExp(r'\b(?:and then|then|and also|also|plus|and add)\b');
+  final explicit = RegExp(r'\b(?:and then|then|and also|and add|after that|and afterwards)\b');
   final pieces = trimmed
       .split(explicit)
       .map((p) => p.trim())

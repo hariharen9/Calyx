@@ -50,10 +50,12 @@ class Prefs {
     this.mirrorDaysAhead = 30,
     this.taskOrder = const <String>[],
     this.voiceOnDevice = true,
-    this.voiceAutoAdd = true,
+    this.voiceAutoAdd = false,
     this.voiceLocale,
     this.voiceEngine = 'whisper',
     this.voiceWhisperModel = 'tiny.en',
+    this.voiceAutoAddSeconds = 4,
+    this.voiceAutoAddOnWeb = false,
   });
 
   final String theme;
@@ -92,6 +94,12 @@ class Prefs {
 
   /// Commit a high-confidence voice capture without asking first.
   final bool voiceAutoAdd;
+
+  /// How long the auto-add countdown runs before it commits.
+  final int voiceAutoAddSeconds;
+
+  /// Also auto-add confident captures when running in the browser.
+  final bool voiceAutoAddOnWeb;
 
   /// BCP-47 locale for speech recognition; null uses the system language.
   final String? voiceLocale;
@@ -138,6 +146,8 @@ class Prefs {
     String? voiceLocale,
     String? voiceEngine,
     String? voiceWhisperModel,
+    int? voiceAutoAddSeconds,
+    bool? voiceAutoAddOnWeb,
   }) =>
       Prefs(
         theme: theme ?? this.theme,
@@ -172,6 +182,8 @@ class Prefs {
         voiceLocale: voiceLocale ?? this.voiceLocale,
         voiceEngine: voiceEngine ?? this.voiceEngine,
         voiceWhisperModel: voiceWhisperModel ?? this.voiceWhisperModel,
+        voiceAutoAddSeconds: voiceAutoAddSeconds ?? this.voiceAutoAddSeconds,
+        voiceAutoAddOnWeb: voiceAutoAddOnWeb ?? this.voiceAutoAddOnWeb,
       );
 
   Map<String, Object?> toJson({bool includeLocal = true}) => <String, Object?>{
@@ -207,6 +219,8 @@ class Prefs {
         if (voiceLocale != null) 'voiceLocale': voiceLocale,
         if (voiceEngine != 'whisper') 'voiceEngine': voiceEngine,
         if (voiceWhisperModel != 'tiny.en') 'voiceWhisperModel': voiceWhisperModel,
+        if (voiceAutoAddSeconds != 4) 'voiceAutoAddSeconds': voiceAutoAddSeconds,
+        if (voiceAutoAddOnWeb) 'voiceAutoAddOnWeb': voiceAutoAddOnWeb,
       };
 
   String encode() => jsonEncode(toJson());
@@ -263,7 +277,9 @@ class Prefs {
       mirrorDaysAhead: pick<int>('mirrorDaysAhead', 30, isInt).clamp(7, 90),
       taskOrder: strList('taskOrder'),
       voiceOnDevice: pick<bool>('voiceOnDevice', true, isBool),
-      voiceAutoAdd: pick<bool>('voiceAutoAdd', true, isBool),
+      voiceAutoAdd: pick<bool>('voiceAutoAdd', false, isBool),
+      voiceAutoAddSeconds: pick<int>('voiceAutoAddSeconds', 4, isInt).clamp(2, 10),
+      voiceAutoAddOnWeb: pick<bool>('voiceAutoAddOnWeb', false, isBool),
       voiceLocale: j['voiceLocale'] is String ? j['voiceLocale'] as String : null,
       voiceEngine: j['voiceEngine'] == 'system' ? 'system' : 'whisper',
       voiceWhisperModel: const {'tiny.en', 'base.en', 'tiny', 'base'}.contains(j['voiceWhisperModel'])

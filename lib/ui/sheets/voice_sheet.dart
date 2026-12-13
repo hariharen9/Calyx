@@ -1,30 +1,34 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../core/voice/voice_engine.dart';
 import '../../core/voice/voice_models.dart';
 import '../../data/voice/speech_service.dart';
 import '../../state/voice_providers.dart';
 import '../screens/screen_exports.dart';
 import '../widgets/voice_orb.dart';
 import 'voice_draft_card.dart';
+import 'voice_field_sheet.dart';
 
 enum _Stage { idle, listening, thinking, review, done, error }
 
 const List<String> _examples = <String>[
+  'Remind me in 5 minutes to cook',
   'Dentist Friday 4pm',
-  'Remind me to stretch in 20 minutes',
-  'I got a haircut today for 25 dollars',
-  'Wake me up at 6:30 tomorrow',
   'Mark pay rent done',
-  'Lunch with Sam at 12:30 for 45 minutes',
+  'Start a 10 minute timer',
+  'I got a haircut today for 25 dollars',
+  'Buy milk and then call mom tomorrow',
 ];
 
 /// Voice capture sheet. Opens listening immediately, understands the final
-/// transcript, and either auto-adds high-confidence captures or shows a review
-/// card with one-tap type/log/item alternatives.
+/// transcript, and either shows a review card with editable details or, when
+/// the user has asked for it, auto-adds a confident capture after a countdown
+/// they can stop at any moment.
 class VoiceSheet extends ConsumerStatefulWidget {
   const VoiceSheet({super.key, this.quick = false});
 
@@ -47,11 +51,13 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
   String _finalTranscript = '';
   double _level = 0;
   VoiceAnalysis? _analysis;
+  VoiceDraft? _edited;
   String? _error;
   bool _permissionError = false;
   bool _starting = false;
   bool _committing = false;
   bool _autoPending = false;
+  bool _dirty = false;
   int _autoSeq = 0;
   String? _localeLabel;
   Timer? _autoTimer;
@@ -59,6 +65,8 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
 
   late final VoiceSpeechEngine _speech;
   Prefs get _prefs => ref.read(prefsProvider).value ?? const Prefs();
+
+  bool get _autoAllowed => _prefs.voiceAutoAdd && (!kIsWeb || _prefs.voiceAutoAddOnWeb);
 
   @override
   void initState() {
@@ -91,9 +99,11 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
         _transcript = '';
         _finalTranscript = '';
         _analysis = null;
+        _edited = null;
         _error = null;
         _permissionError = false;
         _autoPending = false;
+        _dirty = false;
         _level = 0;
       });
     }
@@ -119,6 +129,11 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
       onFailure: (failure) {
         if (!mounted) return;
         if (_stage == _Stage.thinking || _stage == _Stage.review || _stage == _Stage.done) return;
+        // A recognizer that simply timed out is not an error worth a wall of red.
+        if (failure.noSpeech && _transcript.trim().isEmpty) {
+          setState(() => _stage = _Stage.idle);
+          return;
+        }
         setState(() {
           _stage = _Stage.error;
           _error = failure.message;
@@ -130,6 +145,8 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
         if (!mounted || on) return;
         if (_stage == _Stage.listening && _transcript.trim().isNotEmpty) {
           unawaited(_handleFinal(_transcript));
+        } else if (_stage == _Stage.listening) {
+          setState(() => _stage = _Stage.idle);
         }
       },
     );
@@ -185,6 +202,7 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
         _transcript = text;
         _finalTranscript = text;
         _analysis = null;
+        _edited = null;
         _error = null;
       });
     }
@@ -193,18 +211,24 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
     await _analyzeText(text);
   }
 
+  VoiceAnalysis _run(String text, {VoiceIntent? intent, VoiceOption? option, bool single = false}) {
+    return ref.read(voiceEngineProvider).analyze(
+          text,
+          items: itemsOrEmpty(ref.read(itemsProvider)),
+          logs: defsOrEmpty(ref.read(logDefsProvider)),
+          now: ref.read(clockProvider).now(),
+          forceIntent: option?.intent ?? intent,
+          forceLogId: option?.logId,
+          forceItemId: option?.itemId,
+          single: single,
+        );
+  }
+
   Future<void> _analyzeText(String text) async {
     if (!mounted) return;
-    final engine = ref.read(voiceEngineProvider);
-    final now = ref.read(clockProvider).now();
-    final analysis = engine.analyze(
-      text,
-      items: itemsOrEmpty(ref.read(itemsProvider)),
-      logs: defsOrEmpty(ref.read(logDefsProvider)),
-      now: now,
-    );
+    final analysis = _run(text);
     if (!mounted) return;
-    if (analysis.drafts.isEmpty) {
+    if (analysis.leads.isEmpty) {
       setState(() {
         _stage = _Stage.error;
         _error = analysis.error ?? 'I could not turn that into anything yet.';
@@ -215,18 +239,20 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
     _applyAnalysis(analysis, allowAuto: true);
   }
 
-  void _applyAnalysis(VoiceAnalysis analysis, {required bool allowAuto}) {
+  void _applyAnalysis(VoiceAnalysis analysis, {required bool allowAuto, bool resetTitle = true}) {
     final primary = analysis.primary;
     if (primary == null) return;
     _autoTimer?.cancel();
-    _title.text = primary.title;
+    if (resetTitle) _title.text = primary.title;
     final auto = allowAuto &&
-        _prefs.voiceAutoAdd &&
-        analysis.drafts.length == 1 &&
+        _autoAllowed &&
+        analysis.leads.length == 1 &&
         primary.valid &&
         primary.confident;
     setState(() {
       _analysis = analysis;
+      _edited = null;
+      _dirty = false;
       _stage = _Stage.review;
       _error = null;
       _permissionError = false;
@@ -235,8 +261,9 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
     });
     ref.read(appActionsProvider).buzz(const <int>[8, 20, 10]);
     if (auto) {
-      _autoTimer = Timer(const Duration(milliseconds: 1000), () {
-        if (mounted && _stage == _Stage.review) {
+      final wait = (_prefs.voiceAutoAddSeconds.clamp(2, 10)) * 1000;
+      _autoTimer = Timer(Duration(milliseconds: wait), () {
+        if (mounted && _stage == _Stage.review && !_dirty) {
           setState(() => _autoPending = false);
           unawaited(_commit());
         }
@@ -250,16 +277,8 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
     final primary = analysis.primary;
     if (primary != null && primary.intent == intent) return;
     _cancelAuto();
-    final engine = ref.read(voiceEngineProvider);
-    final next = engine.analyze(
-      _finalTranscript,
-      items: itemsOrEmpty(ref.read(itemsProvider)),
-      logs: defsOrEmpty(ref.read(logDefsProvider)),
-      now: ref.read(clockProvider).now(),
-      forceIntent: intent,
-      single: true,
-    );
-    if (next.drafts.isEmpty) {
+    final next = _run(_finalTranscript, intent: intent, single: true);
+    if (next.leads.isEmpty) {
       setState(() {
         _stage = _Stage.error;
         _error = 'That does not work as a ${intent.label.toLowerCase()}. Try “${primary?.title ?? 'something else'}”.';
@@ -273,20 +292,59 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
   void _pickOption(VoiceOption option) {
     if (_finalTranscript.isEmpty) return;
     _cancelAuto();
-    final engine = ref.read(voiceEngineProvider);
-    final next = engine.analyze(
-      _finalTranscript,
-      items: itemsOrEmpty(ref.read(itemsProvider)),
-      logs: defsOrEmpty(ref.read(logDefsProvider)),
-      now: ref.read(clockProvider).now(),
-      forceIntent: option.intent,
-      forceLogId: option.logId,
-      forceItemId: option.itemId,
-      single: true,
-    );
-    if (next.drafts.isEmpty) return;
+    final next = _run(_finalTranscript, option: option, single: true);
+    if (next.leads.isEmpty) return;
     ref.read(appActionsProvider).buzz(Haptics.tapSmall);
     _applyAnalysis(next, allowAuto: false);
+  }
+
+  /// Re-runs understanding from the typed title, keeping any chosen type.
+  void _onTitleChanged(String value) {
+    final analysis = _analysis;
+    if (analysis == null) return;
+    _cancelAuto();
+    final draft = _currentPrimary();
+    if (draft == null) return;
+    final next = _run(value, intent: draft.intent, single: true);
+    final lead = next.primary;
+    if (lead == null) {
+      setState(() => _dirty = true);
+      return;
+    }
+    setState(() {
+      _dirty = true;
+      _autoPending = false;
+      _edited = lead.copyWith(title: cleanTitle(value, fallback: value), spoken: draft.spoken);
+    });
+    // Keep the typed text exactly as the user wrote it.
+    _title.text = value;
+    _title.selection = TextSelection.collapsed(offset: value.length);
+  }
+
+  VoiceDraft? _currentPrimary() {
+    final analysis = _analysis;
+    if (analysis == null) return null;
+    return _edited ?? analysis.primary;
+  }
+
+  Future<void> _editField(VoiceField field) async {
+    final draft = _currentPrimary();
+    if (draft == null) return;
+    _cancelAuto();
+    final now = ref.read(clockProvider).now();
+    final result = await showVoiceFieldEditor(
+      context,
+      field: field,
+      draft: draft,
+      today: ymd(now),
+      hour: _prefs.hour,
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      _edited = result;
+      _dirty = true;
+    });
+    ref.read(appActionsProvider).buzz(Haptics.tapSmall);
   }
 
   void _cancelAuto() {
@@ -297,7 +355,7 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
   Future<void> _commit() async {
     final analysis = _analysis;
     if (_committing || analysis == null) return;
-    final primary = analysis.primary;
+    final primary = _currentPrimary();
     if (primary == null) return;
     if (primary.intent == VoiceIntent.cancel) {
       _close();
@@ -312,9 +370,9 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
       _retry();
       return;
     }
-    final singleCreate = analysis.drafts.length == 1 && primary.intent.isCreate;
-    final edited = singleCreate ? _title.text.trim() : null;
-    if (singleCreate && (edited == null || edited.isEmpty)) {
+    final single = analysis.leads.length == 1;
+    final titleValue = _title.text.trim();
+    if (single && primary.intent.isCreate && titleValue.isEmpty) {
       setState(() {
         _stage = _Stage.error;
         _error = 'Add a title first.';
@@ -324,9 +382,19 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
     _cancelAuto();
     _committing = true;
     if (mounted) setState(() => _stage = _Stage.done);
+    final drafts = <VoiceDraft>[primary, ...(primary.companions)];
+    if (!single) {
+      final rest = analysis.drafts.where((d) => !identical(d, analysis.primary));
+      drafts
+        ..clear()
+        ..add(primary)
+        ..addAll(primary.companions)
+        ..addAll(rest);
+    }
     final ok = await ref.read(appActionsProvider).voiceCommit(
-          analysis.drafts,
-          editedTitle: edited,
+          drafts,
+          editedTitle: single && primary.intent.isCreate ? titleValue : null,
+          editedDraft: single ? primary : null,
         );
     if (!mounted) return;
     if (!ok) {
@@ -352,11 +420,13 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
       setState(() {
         _stage = _Stage.idle;
         _analysis = null;
+        _edited = null;
         _transcript = '';
         _finalTranscript = '';
         _error = null;
         _permissionError = false;
         _autoPending = false;
+        _dirty = false;
         _level = 0;
       });
     }
@@ -372,9 +442,11 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
       _transcript = text;
       _finalTranscript = text;
       _analysis = null;
+      _edited = null;
       _error = null;
       _permissionError = false;
       _autoPending = false;
+      _dirty = false;
     });
     unawaited(_analyzeText(text));
   }
@@ -403,18 +475,15 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
   Widget build(BuildContext context) {
     final t = context.t;
     final tx = context.tx;
-    final prefs = ref.watch(prefsProvider).value ?? const Prefs();
     final analysis = _analysis;
-    final primary = analysis?.primary;
-    final today = ymd(ref.watch(clockProvider).now());
+    final primary = _currentPrimary();
+    final nowTick = ref.watch(clockTickProvider).value ?? ref.watch(clockProvider).now();
     final reduce = ref.watch(reduceMotionProvider) || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     final listening = _stage == _Stage.listening;
     final thinking = _stage == _Stage.thinking;
     final review = _stage == _Stage.review;
     final done = _stage == _Stage.done;
-
-    final validCount = analysis?.drafts.where((d) => d.valid).length ?? 0;
-    final primaryLabel = _primaryLabel(analysis, validCount);
+    final validCount = primary == null ? 0 : (primary.valid ? 1 : 0) + primary.companions.where((c) => c.valid).length;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
@@ -494,7 +563,7 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
               style: tx.body(12.5, weight: FontWeight.w600, color: t.muted),
             ),
           ),
-          if (_localeLabel != null) ...<Widget>[
+          if (_localeLabel != null && (listening || _stage == _Stage.idle)) ...<Widget>[
             const SizedBox(height: 8),
             Center(
               child: Container(
@@ -506,10 +575,10 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    CalyxIcon(prefs.voiceOnDevice ? 'wave' : 'globe', size: 12, color: t.accent),
+                    CalyxIcon(_prefs.voiceEngine == 'whisper' ? 'wave' : 'globe', size: 12, color: t.accent),
                     const SizedBox(width: 5),
                     Text(
-                      '${prefs.voiceOnDevice ? 'On-device preferred' : 'System recognizer'} · $_localeLabel',
+                      '${_prefs.voiceOnDevice ? 'On-device preferred' : 'System recognizer'} · $_localeLabel',
                       style: tx.body(10.5, weight: FontWeight.w700, color: t.muted),
                     ),
                   ],
@@ -526,7 +595,7 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
             ),
           if (listening && _transcript.isNotEmpty) _TranscriptCard(text: _transcript, partial: true),
           if (thinking && _transcript.isNotEmpty) _TranscriptCard(text: _transcript, partial: false),
-          if (review && analysis != null) ...<Widget>[
+          if (review && primary != null) ...<Widget>[
             if (_transcript.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(2, 2, 2, 8),
@@ -537,23 +606,38 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
                   style: tx.body(12.5, weight: FontWeight.w500, color: t.muted),
                 ),
               ),
-            for (var i = 0; i < analysis.drafts.length; i++) ...<Widget>[
-              if (i > 0) const SizedBox(height: 8),
-              VoiceDraftCard(
-                draft: analysis.drafts[i],
-                index: i,
-                count: analysis.drafts.length,
-                today: today,
-                hour: prefs.hour,
-                titleController: analysis.drafts.length == 1 ? _title : null,
-                onType: analysis.drafts.length == 1 ? _pickType : null,
-                onOption: analysis.drafts.length == 1 ? _pickOption : null,
-                onTitleChanged: _cancelAuto,
-              ),
-            ],
+            VoiceDraftCard(
+              draft: primary,
+              index: 0,
+              count: analysis?.leads.length ?? 1,
+              today: ymd(nowTick),
+              hour: _prefs.hour,
+              titleController: primary.isEditable || primary.intent == VoiceIntent.addSubtask || primary.intent == VoiceIntent.focus || primary.intent == VoiceIntent.createPage
+                  ? _title
+                  : null,
+              onType: (analysis?.leads.length ?? 1) == 1 && !primary.intent.isItemCommand ? _pickType : null,
+              onOption: (analysis?.leads.length ?? 1) == 1 ? _pickOption : null,
+              onTitleChanged: () => _onTitleChanged(_title.text),
+              onField: _editField,
+            ),
+            if (analysis != null && analysis.leads.length > 1)
+              for (var i = 1; i < analysis.leads.length; i++) ...<Widget>[
+                const SizedBox(height: 8),
+                VoiceDraftCard(
+                  draft: analysis.leads[i],
+                  index: i,
+                  count: analysis.leads.length,
+                  today: ymd(nowTick),
+                  hour: _prefs.hour,
+                ),
+              ],
             if (_autoPending) ...<Widget>[
               const SizedBox(height: 8),
-              _AutoAddBar(key: ValueKey<int>(_autoSeq), onReview: _cancelAuto),
+              _AutoAddBar(
+                key: ValueKey<int>(_autoSeq),
+                seconds: _prefs.voiceAutoAddSeconds.clamp(2, 10),
+                onReview: _cancelAuto,
+              ),
             ],
           ],
           if (done) ...<Widget>[
@@ -603,21 +687,11 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
             ),
           ],
           const SizedBox(height: 16),
-          if (review)
+          if (review && primary != null)
             CalyxButton(
-              label: primaryLabel,
-              icon: primary?.intent.icon ?? 'check',
-              onTap: _commit,
-            ),
-          if (review && _autoPending)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: CalyxButton(
-                label: 'Review first',
-                kind: BtnKind.secondary,
-                small: true,
-                onTap: _cancelAuto,
-              ),
+              label: _primaryLabel(primary, validCount),
+              icon: primary.valid ? primary.intent.icon : 'mic',
+              onTap: primary.valid ? _commit : _retry,
             ),
           if (review && !_autoPending) ...<Widget>[
             const SizedBox(height: 8),
@@ -649,10 +723,16 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
             const SizedBox(height: 8),
             CalyxButton(label: 'Try again', icon: 'mic', onTap: _retry),
             const SizedBox(height: 8),
-            CalyxButton(label: 'Type instead', kind: BtnKind.secondary, small: true, icon: 'spark', onTap: () {
-              _close();
-              ref.read(navProvider.notifier).setCommand(true);
-            }),
+            CalyxButton(
+              label: 'Type instead',
+              kind: BtnKind.secondary,
+              small: true,
+              icon: 'spark',
+              onTap: () {
+                _close();
+                ref.read(navProvider.notifier).setCommand(true);
+              },
+            ),
           ],
           if (listening) ...<Widget>[
             const SizedBox(height: 8),
@@ -684,7 +764,10 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
   String _statusTitle(bool listening, bool thinking, bool review, bool done) {
     if (done) return 'Added';
     if (thinking) return 'Understanding…';
-    if (review) return _analysis?.isMulti == true ? '${_analysis!.drafts.length} things heard' : 'Here’s what I heard';
+    if (review) {
+      final n = _analysis?.leads.length ?? 1;
+      return n > 1 ? '$n things heard' : 'Here’s what I heard';
+    }
     if (listening) return _transcript.trim().isEmpty ? 'Listening…' : 'Go on…';
     if (_stage == _Stage.error) return 'Try again';
     return 'Tap to speak';
@@ -693,19 +776,19 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
   String _statusSub(bool listening, bool thinking, bool review, bool done) {
     if (done) return 'Saved to Calyx';
     if (thinking) return 'Matching times, logs and existing items';
-    if (review) return 'Tap a chip to change what it means';
-    if (listening) return 'Say a task, event, reminder, alarm, log or command';
+    if (review) return _autoPending ? 'Adding in a moment — tap anything to review first' : 'Tap a chip to change it, then add';
+    if (listening) return 'Say a task, event, reminder, timer, log or command';
     if (_stage == _Stage.error) return 'Check the message above';
     return 'Tap the mic, or tap an example below';
   }
 
-  String _primaryLabel(VoiceAnalysis? analysis, int validCount) {
-    final primary = analysis?.primary;
-    if (primary == null) return 'Try again';
+  String _primaryLabel(VoiceDraft primary, int validCount) {
     if (!primary.valid) return 'Try again';
-    if (analysis!.isMulti) {
-      final allCreate = analysis.drafts.every((d) => d.intent.isCreate);
-      return allCreate ? 'Add $validCount things' : 'Do $validCount things';
+    final multi = (_analysis?.leads.length ?? 1) > 1 || primary.companions.isNotEmpty;
+    if (multi) {
+      final creates = primary.companions.every((c) => c.intent.isCreate) && primary.intent.isCreate;
+      final total = validCount + primary.companions.where((c) => c.valid).length;
+      return creates ? 'Add $total things' : 'Do $total things';
     }
     return switch (primary.intent) {
       VoiceIntent.event => 'Add event',
@@ -719,8 +802,9 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> with SingleTickerProvid
       VoiceIntent.completeTask => 'Mark done',
       VoiceIntent.reopenTask => 'Reopen',
       VoiceIntent.deleteItem => 'Delete',
+      VoiceIntent.addSubtask => 'Add step',
       VoiceIntent.createPage => 'Create page',
-      VoiceIntent.focus => 'Start focus',
+      VoiceIntent.focus => primary.isTimer ? 'Start timer' : 'Start focus',
       VoiceIntent.navigate => 'Open ${primary.title}',
       VoiceIntent.undo => 'Undo',
       VoiceIntent.cancel => 'Close',
@@ -829,9 +913,12 @@ class _ErrorCard extends StatelessWidget {
   }
 }
 
+/// Countdown bar shown when auto-add is on. It is fully cancellable until the
+/// last moment.
 class _AutoAddBar extends StatelessWidget {
-  const _AutoAddBar({super.key, required this.onReview});
+  const _AutoAddBar({super.key, required this.seconds, required this.onReview});
 
+  final int seconds;
   final VoidCallback onReview;
 
   @override
@@ -852,16 +939,20 @@ class _AutoAddBar extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Adding automatically…',
+                  'Adding automatically in ${seconds}s…',
                   style: context.tx.body(12.5, weight: FontWeight.w700, color: t.text),
                 ),
               ),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onReview,
-                child: Text(
-                  'Review first',
-                  style: context.tx.body(12.5, weight: FontWeight.w800, color: t.accent),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(t.rPill)),
+                  child: Text(
+                    'Review first',
+                    style: context.tx.body(12, weight: FontWeight.w800, color: t.accent),
+                  ),
                 ),
               ),
             ],
@@ -871,7 +962,7 @@ class _AutoAddBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(2),
             child: TweenAnimationBuilder<double>(
               tween: Tween<double>(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 1000),
+              duration: Duration(seconds: seconds),
               builder: (context, value, _) => SizedBox(
                 height: 3,
                 child: FractionallySizedBox(

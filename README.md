@@ -64,16 +64,17 @@ Tap the mic on Home, in the command bar, in Settings, or on the **Calyx · Voice
 | -------------------------------------------------------- | ----------------------------------------------------------- |
 | `Dentist Friday 4pm`                                     | Event, Friday 16:00–17:00                                   |
 | `Pay rent Friday high priority`                          | High-priority task due Friday                               |
-| `Remind me to stretch in twenty minutes`                 | Standard reminder at 14:51                                  |
+| `Remind me in five minutes to cook`                      | Timed reminder in 5 minutes (task title "Cook")             |
+| `Set a timer for ten minutes`                            | Countdown timer with a completion alarm                     |
 | `Wake me up at six thirty tomorrow`                      | **Loud alarm** (full-screen ring), tomorrow 06:30           |
 | `I got a haircut today for twenty five dollars`          | Log entry on **Haircut** with a $25 cost                    |
-| `Spent forty on petrol yesterday`                        | Backdated **Petrol** log entry with cost                    |
-| `Mark pay rent done` / `I finished the dishes`           | Completes the matching task with Undo                       |
+| `Mark the dishes done then email sam tomorrow`           | Completes the task and schedules the follow-up              |
+| `Add a step buy milk to write report`                    | Adds a subtask to the matching task                         |
 | `Buy milk and then call mom tomorrow`                    | Two captures, added together with one Undo                  |
 | `Start focus 25 minutes on writing`                      | Deep Focus session                                          |
 | `Open settings`, `show my tasks`, `new page weekly review` | Spoken navigation and creation                            |
 
-High-confidence single captures auto-add after a one-second countdown, with **Review first** always available. Everything else opens a review card with confidence, an editable title, one-tap type changes (Event / Task / Reminder / Alarm / Birthday / Countdown), and alternate tracker or item matches.
+Every capture opens a review card with a confidence indicator, an editable title, one-tap type changes (Event / Task / Reminder / Alarm / Birthday / Countdown), and tappable date, time, priority, repeat, place and cost chips. Alternative readings (another type, another tracker, another task) appear as chips. Auto-add is **off by default**; when enabled it only applies to confident, fully understood creates, waits for a configurable 2–8 s countdown, and stops on **Review first**.
 
 Speech processing uses the OS recognizer, preferring **on-device** recognition when the language pack is installed. Audio is never stored by Calyx — only the words you confirm.
 

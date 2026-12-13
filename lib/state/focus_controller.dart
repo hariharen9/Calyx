@@ -26,6 +26,11 @@ class FocusState {
   bool get running => session?.status == FocusStatus.running;
   bool get paused => session?.status == FocusStatus.paused;
 
+  /// A spoken/web "timer" rather than a Deep Focus session.
+  bool get isTimer => session == null ? false : title.isNotEmpty && session!.title.startsWith(kTimerPrefix);
+
+  String get title => session?.title ?? '';
+
   double get progress {
     final s = session;
     if (s == null || s.plannedSeconds <= 0) return 0;
@@ -33,10 +38,17 @@ class FocusState {
   }
 }
 
+/// Session titles starting with this marker are plain countdown timers.
+const String kTimerPrefix = '⏱ ';
+
+/// Runs Deep Focus sessions and plain countdown timers on one live clock.
+/// Sessions survive a restart: the stored session plus its started time is the
+/// source of truth, so progress is recomputed from the wall clock after a
+/// resume instead of drifting with the UI.
 class FocusController extends Notifier<FocusState> {
   Timer? _ticker;
-  int _phaseStartedMs = 0;
-  int _elapsedBeforePhaseSec = 0;
+  bool _restored = false;
+  ProviderSubscription<AsyncValue<List<FocusSession>>>? _listenSub;
 
   @override
   FocusState build() {
@@ -44,9 +56,50 @@ class FocusController extends Notifier<FocusState> {
     return const FocusState();
   }
 
+  /// Re-reads the newest persisted session on first use.
+  Future<void> ensureRestored() async {
+    if (_restored) return;
+    _restored = true;
+    final sessions = ref.read(focusSessionsProvider).value;
+    if (sessions == null) {
+      // Wait for the first database emission, then restore.
+      final sub = ref.listen<AsyncValue<List<FocusSession>>>(
+        focusSessionsProvider,
+        (_, AsyncValue<List<FocusSession>> next) {
+          final list = next.value;
+          if (list != null) _restoreFrom(list);
+        },
+      );
+      _listenSub?.close();
+      _listenSub = sub;
+      return;
+    }
+    _restoreFrom(sessions);
+  }
+
+  void _restoreFrom(List<FocusSession> sessions) {
+    if (state.session != null || sessions.isEmpty) return;
+    final newest = sessions.reduce((a, b) => a.startedAt >= b.startedAt ? a : b);
+    if (newest.status != FocusStatus.running && newest.status != FocusStatus.paused) return;
+    final elapsed = _elapsedFor(newest);
+    final rem = (newest.plannedSeconds - elapsed).clamp(0, newest.plannedSeconds);
+    if (rem <= 0 && newest.status == FocusStatus.running) {
+      // The timer finished while the app was closed; record it quietly.
+      _finishQuiet(newest);
+      return;
+    }
+    state = FocusState(session: newest, remainingSeconds: rem, elapsedSeconds: elapsed);
+    if (newest.status == FocusStatus.running) _startTicker();
+  }
+
+  int _elapsedFor(FocusSession s) {
+    if (s.status == FocusStatus.paused) return s.actualSeconds;
+    final nowMs = ref.read(clockProvider).now().millisecondsSinceEpoch;
+    return ((nowMs - s.startedAt) ~/ 1000).clamp(0, 24 * 3600);
+  }
+
   void _startTicker() {
     _ticker?.cancel();
-    _phaseStartedMs = ref.read(clockProvider).now().millisecondsSinceEpoch;
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
   }
 
@@ -56,43 +109,46 @@ class FocusController extends Notifier<FocusState> {
       _ticker?.cancel();
       return;
     }
-    final nowMs = ref.read(clockProvider).now().millisecondsSinceEpoch;
-    final phaseSec = ((nowMs - _phaseStartedMs) ~/ 1000).clamp(0, 86400);
-    final nextElapsed = _elapsedBeforePhaseSec + phaseSec;
-    final rem = (s.plannedSeconds - nextElapsed).clamp(0, s.plannedSeconds);
+    final elapsed = _elapsedFor(s);
+    final rem = (s.plannedSeconds - elapsed).clamp(0, s.plannedSeconds);
     state = FocusState(
-      session: s.copyWith(actualSeconds: nextElapsed),
-      elapsedSeconds: nextElapsed,
+      session: s.copyWith(actualSeconds: elapsed),
+      elapsedSeconds: elapsed,
       remainingSeconds: rem,
     );
     if (rem <= 0) {
-      complete(naturalFinish: true);
+      unawaited(complete(naturalFinish: true));
     }
   }
 
   /// Syncs countdown with wall-clock time after the app resumes from background.
   Future<void> resyncNow() async {
-    if (!state.running) return;
+    if (!state.running) {
+      await ensureRestored();
+      return;
+    }
     _onTick();
   }
 
-  Future<void> _syncNotificationsRunning(FocusSession s, int remainingSeconds) async {
+  Future<void> _syncNotificationsRunning(FocusSession s, int remainingSeconds, {bool timer = false}) async {
     if (kIsWeb) return;
     try {
       final now = ref.read(clockProvider).now();
       final endTime = now.add(Duration(seconds: remainingSeconds));
       final notif = ref.read(notificationServiceProvider);
-      await notif.showFocusOngoing(
-        title: s.title,
-        paused: false,
-        endTime: endTime,
-        remainingSeconds: remainingSeconds,
-      );
-      await notif.scheduleFocusComplete(when: endTime, title: s.title);
+      if (!timer) {
+        await notif.showFocusOngoing(
+          title: s.title,
+          paused: false,
+          endTime: endTime,
+          remainingSeconds: remainingSeconds,
+        );
+      }
+      await notif.scheduleFocusComplete(when: endTime, title: _displayTitle(s.title));
       final ringAlarm = ref.read(prefsProvider).value?.focusRingAlarm ?? true;
       final alarms = ref.read(alarmServiceProvider);
       if (ringAlarm) {
-        await alarms.scheduleFocusComplete(when: endTime, title: s.title);
+        await alarms.scheduleFocusComplete(when: endTime, title: _displayTitle(s.title));
       } else {
         await alarms.stopFocusComplete();
       }
@@ -129,19 +185,21 @@ class FocusController extends Notifier<FocusState> {
     }
   }
 
+  String _displayTitle(String title) => title.startsWith(kTimerPrefix) ? title.substring(kTimerPrefix.length) : title;
+
   Future<void> start({
     String? itemId,
     required String title,
     int minutes = 25,
     int k = 1,
+    bool timer = false,
   }) async {
     if (state.active) await cancel();
     final now = ref.read(clockProvider).now();
-    _elapsedBeforePhaseSec = 0;
     final session = FocusSession(
       id: newId(),
       itemId: itemId,
-      title: title,
+      title: timer ? '$kTimerPrefix$title' : title,
       plannedMinutes: minutes,
       actualSeconds: 0,
       startedAt: now.millisecondsSinceEpoch,
@@ -157,26 +215,23 @@ class FocusController extends Notifier<FocusState> {
     );
     _startTicker();
     await ref.read(focusRepoProvider).upsert(session);
-    await _syncNotificationsRunning(session, minutes * 60);
+    await _syncNotificationsRunning(session, minutes * 60, timer: timer);
   }
 
   Future<void> pause() async {
     final s = state.session;
     if (s == null || s.status != FocusStatus.running) return;
     _ticker?.cancel();
-    final nowMs = ref.read(clockProvider).now().millisecondsSinceEpoch;
-    final phaseSec = ((nowMs - _phaseStartedMs) ~/ 1000).clamp(0, 86400);
-    final totalElapsed = (_elapsedBeforePhaseSec + phaseSec).clamp(0, s.plannedSeconds);
-    _elapsedBeforePhaseSec = totalElapsed;
-    final rem = (s.plannedSeconds - totalElapsed).clamp(0, s.plannedSeconds);
+    final elapsed = _elapsedFor(s);
+    final rem = (s.plannedSeconds - elapsed).clamp(0, s.plannedSeconds);
     final updated = s.copyWith(
       status: FocusStatus.paused,
-      actualSeconds: totalElapsed,
+      actualSeconds: elapsed,
     );
     state = FocusState(
       session: updated,
       remainingSeconds: rem,
-      elapsedSeconds: totalElapsed,
+      elapsedSeconds: elapsed,
     );
     await ref.read(focusRepoProvider).upsert(updated);
     await _syncNotificationsPaused(updated, rem);
@@ -185,7 +240,12 @@ class FocusController extends Notifier<FocusState> {
   Future<void> resume() async {
     final s = state.session;
     if (s == null || s.status != FocusStatus.paused) return;
-    final updated = s.copyWith(status: FocusStatus.running);
+    // Re-anchor the start so elapsed time keeps growing from "now".
+    final now = ref.read(clockProvider).now();
+    final updated = s.copyWith(
+      status: FocusStatus.running,
+      startedAt: now.millisecondsSinceEpoch - s.actualSeconds * 1000,
+    );
     state = FocusState(
       session: updated,
       remainingSeconds: state.remainingSeconds,
@@ -199,7 +259,7 @@ class FocusController extends Notifier<FocusState> {
   Future<void> extend(int addMinutes) async {
     final s = state.session;
     if (s == null) return;
-    final nextPlanned = (s.plannedMinutes + addMinutes).clamp(5, 240);
+    final nextPlanned = (s.plannedMinutes + addMinutes).clamp(1, 240);
     final nextRem = (nextPlanned * 60 - state.elapsedSeconds).clamp(0, nextPlanned * 60);
     final updated = s.copyWith(plannedMinutes: nextPlanned);
     state = FocusState(
@@ -219,7 +279,6 @@ class FocusController extends Notifier<FocusState> {
     final s = state.session;
     if (s == null) return;
     _ticker?.cancel();
-    _elapsedBeforePhaseSec = 0;
     final now = ref.read(clockProvider).now();
     final doneSession = s.copyWith(
       status: FocusStatus.completed,
@@ -248,7 +307,6 @@ class FocusController extends Notifier<FocusState> {
     final s = state.session;
     if (s == null) return;
     _ticker?.cancel();
-    _elapsedBeforePhaseSec = 0;
     final now = ref.read(clockProvider).now();
     final canceled = s.copyWith(
       status: FocusStatus.canceled,
@@ -258,6 +316,25 @@ class FocusController extends Notifier<FocusState> {
     state = const FocusState();
     await ref.read(focusRepoProvider).upsert(canceled);
     await _clearNotifications();
+  }
+
+  /// Removes a session entirely (voice undo of "start focus").
+  Future<void> discard(String sessionId) async {
+    if (state.session?.id == sessionId) {
+      _ticker?.cancel();
+      state = const FocusState();
+      await _clearNotifications();
+    }
+    await ref.read(focusRepoProvider).softDelete(sessionId);
+  }
+
+  void _finishQuiet(FocusSession s) {
+    final done = s.copyWith(
+      status: FocusStatus.completed,
+      actualSeconds: s.plannedSeconds,
+      endedAt: s.startedAt + s.plannedSeconds * 1000,
+    );
+    unawaited(ref.read(focusRepoProvider).upsert(done));
   }
 }
 

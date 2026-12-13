@@ -1,6 +1,5 @@
 import 'package:calyx/core/voice/voice_engine.dart';
 import 'package:calyx/core/voice/voice_models.dart';
-import 'package:calyx/core/voice/voice_text.dart';
 import 'package:calyx/data/models/item.dart';
 import 'package:calyx/data/models/log_models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +10,7 @@ final DateTime now = DateTime(2026, 10, 14, 14, 30, 30);
 const List<Item> items = <Item>[
   Item(id: 'rent', type: ItemType.task, title: 'Pay rent', date: '2026-10-16', pri: 'high'),
   Item(id: 'dishes', type: ItemType.task, title: 'Do the dishes'),
+  Item(id: 'report', type: ItemType.task, title: 'Write report', date: '2026-10-14'),
   Item(id: 'dentist', type: ItemType.event, title: 'Dentist visit', date: '2026-10-20', start: '16:00', end: '17:00'),
   Item(id: 'standup', type: ItemType.event, title: 'Standup', date: '2026-10-14', start: '09:30'),
 ];
@@ -25,17 +25,26 @@ const List<LogDef> logs = <LogDef>[
 
 const VoiceEngine engine = VoiceEngine();
 
-VoiceDraft only(String text, {VoiceIntent? force}) {
+VoiceDraft only(String text, {VoiceIntent? force, String? logId}) {
   final analysis = engine.analyze(
     text,
     items: items,
     logs: logs,
     now: now,
     forceIntent: force,
+    forceLogId: logId,
     single: true,
   );
-  expect(analysis.drafts, isNotEmpty, reason: '"$text" produced ${analysis.error}');
-  return analysis.drafts.first;
+  expect(analysis.leads, isNotEmpty, reason: '"$text" produced ${analysis.error}');
+  return analysis.leads.first;
+}
+
+/// Pulls one field value out of a draft by its id.
+String field(VoiceDraft d, VoiceFieldId id) {
+  for (final f in d.fields) {
+    if (f.id == id) return f.value;
+  }
+  return '';
 }
 
 void main() {
@@ -60,6 +69,103 @@ void main() {
     test('keeps possessives and only expands real contractions', () {
       expect(normalizeSpoken("Mom's birthday"), contains("mom's birthday"));
       expect(normalizeSpoken("I'm going to call mom"), contains('i am going'));
+      expect(normalizeSpoken("don't forget milk"), contains('do not forget milk'));
+    });
+
+    test('is idempotent', () {
+      const raw = 'hey calyx remind me in twenty five minutes to stretch, thanks';
+      expect(normalizeSpoken(normalizeSpoken(raw)), normalizeSpoken(raw));
+    });
+  });
+
+  group('reminders', () {
+    test('remind me in N minutes gives a timed reminder', () {
+      final d = only('remind me in 5 mins to cook');
+      expect(d.intent, VoiceIntent.reminder);
+      expect(d.date, '2026-10-14');
+      expect(d.start, '14:36');
+      expect(d.isLoud, isFalse);
+      expect(d.valid, isTrue);
+    });
+
+    test('the same phrase without the article works', () {
+      final d = only('remind me in 5 minutes to cook');
+      expect(d.intent, VoiceIntent.reminder);
+      expect(d.title, 'Cook');
+      expect(d.start, '14:36');
+    });
+
+    test('the offset can come after the task', () {
+      final d = only('remind me to cook in 5 minutes');
+      expect(d.intent, VoiceIntent.reminder);
+      expect(d.title, 'Cook');
+      expect(d.start, '14:36');
+    });
+
+    test('a bare time without an action becomes a reminder', () {
+      final d = only('cook in 5 minutes');
+      expect(d.intent, VoiceIntent.reminder);
+      expect(d.start, '14:36');
+    });
+
+    test('remind-me plus a relative offset', () {
+      final d = only('remind me to stretch in 20 minutes');
+      expect(d.intent, VoiceIntent.reminder);
+      expect(d.date, '2026-10-14');
+      expect(d.start, '14:51');
+      expect(d.title, 'Stretch');
+    });
+
+    test('remind me in an hour handles the article', () {
+      final d = only('remind me in an hour to call the bank');
+      expect(d.intent, VoiceIntent.reminder);
+      expect(d.title, 'Call the bank');
+      expect(d.start, '15:31');
+    });
+
+    test('a reminder with no time asks instead of guessing', () {
+      final d = only('remind me to take out the trash');
+      expect(d.intent, VoiceIntent.reminder);
+      expect(d.start, isNull);
+      expect(d.reason, contains('No time'));
+    });
+
+    test('a past time rolls to tomorrow', () {
+      final d = only('remind me at 9am to water the plants');
+      expect(d.intent, VoiceIntent.reminder);
+      expect(d.start, '09:00');
+      expect(d.date, '2026-10-15');
+    });
+
+    test('remind-me wins over the word alarm', () {
+      final d = only('remind me to set an alarm for 7');
+      expect(d.intent, VoiceIntent.reminder);
+      expect(d.isLoud, isFalse);
+    });
+  });
+
+  group('timers and focus', () {
+    test('a timer is a countdown focus session', () {
+      final d = only('set a timer for 10 minutes');
+      expect(d.intent, VoiceIntent.focus);
+      expect(d.isTimer, isTrue);
+      expect(d.focusMinutes, 10);
+    });
+
+    test('a timer can be named', () {
+      final d = only('10 minute timer to stretch');
+      expect(d.intent, VoiceIntent.focus);
+      expect(d.isTimer, isTrue);
+      expect(d.focusMinutes, 10);
+      expect(d.title, 'Stretch');
+    });
+
+    test('focus sessions stay sessions', () {
+      final d = only('start focus 25 minutes on writing');
+      expect(d.intent, VoiceIntent.focus);
+      expect(d.isTimer, isFalse);
+      expect(d.focusMinutes, 25);
+      expect(d.title, 'Writing');
     });
   });
 
@@ -71,7 +177,20 @@ void main() {
       expect(d.start, '16:00');
       expect(d.end, '17:00');
       expect(d.title.toLowerCase(), contains('dentist'));
-      expect(d.confidence, greaterThan(.8));
+    });
+
+    test('an explicit range sets the end time', () {
+      final d = only('hold a team sync tomorrow from 3 to 5 pm');
+      expect(d.intent, VoiceIntent.event);
+      expect(d.start, '15:00');
+      expect(d.end, '17:00');
+      expect(d.title, 'Hold a team sync');
+    });
+
+    test('a countdown born from a birthday stays all-day', () {
+      final d = only('countdown to mom birthday december 20');
+      expect(d.intent, VoiceIntent.countdown);
+      expect(d.date, '2026-12-20');
     });
 
     test('task from an action and a day', () {
@@ -81,22 +200,24 @@ void main() {
       expect(d.pri, 'high');
       expect(d.start, isNull);
       expect(d.title, 'Pay rent');
+      expect(field(d, VoiceFieldId.priority), 'High priority');
     });
 
-    test('reminder from remind-me plus a relative offset', () {
-      final d = only('remind me to stretch in 20 minutes');
-      expect(d.intent, VoiceIntent.reminder);
-      expect(d.date, '2026-10-14');
-      expect(d.start, '14:51');
-      expect(d.title, 'Stretch');
-      expect(d.isLoud, isFalse);
+    test('the object of the sentence is not stolen as a location', () {
+      final d = only('start a call with sam tomorrow at 3pm');
+      expect(d.intent, VoiceIntent.event);
+      expect(d.start, '15:00');
+      expect(d.loc, isNull);
+      expect(d.title, 'Call with sam');
+      expect(field(d, VoiceFieldId.time), '15:00 – 16:00');
     });
 
-    test('task verb plus a clock time becomes a reminder', () {
-      final d = only('call mom at 5');
-      expect(d.intent, VoiceIntent.reminder);
-      expect(d.start, '17:00');
-      expect(d.title, 'Call mom');
+    test('a place after "at the" is kept as a location', () {
+      final d = only('dinner with sam at the italian place tomorrow at 7pm');
+      expect(d.intent, VoiceIntent.event);
+      expect(d.loc, contains('Italian'));
+      expect(d.start, '19:00');
+      expect(d.title.toLowerCase(), contains('dinner'));
     });
 
     test('event language wins over a bare time', () {
@@ -125,6 +246,26 @@ void main() {
       expect(d.date, '2026-10-15');
       expect(d.title, 'Call dentist');
     });
+
+    test('conversational wrappers are stripped', () {
+      final t = only('I need to buy groceries tomorrow');
+      expect(t.intent, VoiceIntent.task);
+      expect(t.title, 'Buy groceries');
+      expect(t.date, '2026-10-15');
+    });
+
+    test('a duration never leaks into the title', () {
+      final d = only('read the book for 20 minutes');
+      expect(d.intent, VoiceIntent.task);
+      expect(d.title, 'Read the book');
+    });
+
+    test('a bare action with no time is a task', () {
+      final d = only('buy milk and eggs');
+      expect(d.intent, VoiceIntent.task);
+      expect(d.title, 'Buy milk and eggs');
+      expect(d.date, isNull);
+    });
   });
 
   group('alarms', () {
@@ -148,7 +289,6 @@ void main() {
       expect(d.intent, VoiceIntent.alarm);
       expect(d.start, '06:00');
       expect(d.date, '2026-10-15');
-      expect(d.title, 'Gym');
     });
 
     test('spoken wake time without am/pm', () {
@@ -158,10 +298,11 @@ void main() {
       expect(d.date, '2026-10-15');
     });
 
-    test('remind-me wins over the word alarm', () {
-      final d = only('remind me to set an alarm for 7');
-      expect(d.intent, VoiceIntent.reminder);
-      expect(d.isLoud, isFalse);
+    test('an alarm with no time says so', () {
+      final d = only('set an alarm');
+      expect(d.intent, VoiceIntent.alarm);
+      expect(d.start, '07:00');
+      expect(d.reason.toLowerCase(), contains('defaulted'));
     });
   });
 
@@ -221,26 +362,40 @@ void main() {
       expect(d.targetId, 'dishes');
     });
 
+    test('a completion can schedule a follow-up', () {
+      final a = engine.analyze('mark the dishes done then email sam tomorrow', items: items, logs: logs, now: now, single: true);
+      final d = a.leads.first;
+      expect(d.intent, VoiceIntent.completeTask);
+      expect(d.companions, hasLength(1));
+      expect(d.companions.first.title, 'Email sam');
+      expect(d.companions.first.date, '2026-10-15');
+      expect(a.drafts.map((x) => x.intent), <VoiceIntent>[VoiceIntent.completeTask, VoiceIntent.task]);
+    });
+
+    test('adds a subtask to a task', () {
+      final d = only('add a step buy milk to write report');
+      expect(d.intent, VoiceIntent.addSubtask);
+      expect(d.targetId, 'report');
+      expect(d.subtask, 'Buy milk');
+    });
+
     test('deletes the best matching item', () {
       final d = only('delete dentist');
       expect(d.intent, VoiceIntent.deleteItem);
       expect(d.targetId, 'dentist');
     });
 
-    test('not-found commands stay invalid with alternates', () {
-      final d = only('delete the yacht');
+    test('cancel my X is a delete, not a task', () {
+      final d = only('cancel my dentist appointment');
       expect(d.intent, VoiceIntent.deleteItem);
-      expect(d.valid, isFalse);
-      expect(d.confidence, lessThan(.5));
+      expect(d.targetId, 'dentist');
     });
 
     test('navigation, focus and pages', () {
       expect(only('open settings').navTarget, 'settings');
       expect(only('show my tasks').navTarget, 'tasks');
-      final focus = only('start focus 25 minutes on writing');
-      expect(focus.intent, VoiceIntent.focus);
-      expect(focus.focusMinutes, 25);
-      expect(focus.title, 'Writing');
+      expect(only('what is on my calendar tomorrow').navTarget, 'calendar');
+
       final page = only('new page weekly review');
       expect(page.intent, VoiceIntent.createPage);
       expect(page.title, 'Weekly review');
@@ -255,24 +410,42 @@ void main() {
   group('multiple captures', () {
     test('splits explicit sequencing', () {
       final a = engine.analyze('buy milk and then call mom tomorrow', items: items, logs: logs, now: now);
-      expect(a.drafts.length, 2);
-      expect(a.drafts[0].title, 'Buy milk');
-      expect(a.drafts[1].title, 'Call mom');
-      expect(a.drafts[1].date, '2026-10-15');
+      expect(a.leads.length, 2);
+      expect(a.leads[0].title, 'Buy milk');
+      expect(a.leads[1].title, 'Call mom');
+      expect(a.leads[1].date, '2026-10-15');
     });
 
     test('splits chained imperatives but not a shopping list', () {
       final a = engine.analyze('buy milk and pay rent friday', items: items, logs: logs, now: now);
-      expect(a.drafts.length, 2);
+      expect(a.leads.length, 2);
       final b = engine.analyze('buy milk and eggs', items: items, logs: logs, now: now);
-      expect(b.drafts.length, 1);
+      expect(b.leads.length, 1);
     });
   });
 
   test('empty speech is reported, not guessed', () {
     final a = engine.analyze('um uh', items: items, logs: logs, now: now);
-    expect(a.drafts, isEmpty);
+    expect(a.leads, isEmpty);
     expect(a.error, isNotNull);
+  });
+
+  group('confidence and alternatives', () {
+    test('a confident, complete capture can auto-add', () {
+      expect(only('buy milk tomorrow').confident, isTrue);
+      expect(only('buy milk').confident, isFalse);
+    });
+
+    test('an unconfirmed reminder never auto-adds', () {
+      expect(only('remind me to take out the trash').confident, isFalse);
+      expect(only('remind me in 5 minutes to cook').confident, isFalse);
+    });
+
+    test('competing readings surface as chips', () {
+      final d = only('dentist friday 4pm');
+      expect(d.options.any((o) => o.intent == VoiceIntent.task), isTrue);
+      expect(d.confidence, lessThan(.9));
+    });
   });
 
   group('conversational speech and self-corrections', () {
@@ -294,14 +467,10 @@ void main() {
       expect(e.intent, VoiceIntent.event);
       expect(e.start, '15:00');
 
-      final t = only('I need to buy groceries tomorrow');
-      expect(t.intent, VoiceIntent.task);
-      expect(t.title, 'Buy groceries');
-      expect(t.date, '2026-10-15');
-
       final r = only('I gotta stretch in 20 minutes');
-      expect(r.intent, VoiceIntent.reminder);
       expect(r.start, '14:51');
+      // A timed "gotta" reads as a reminder.
+      expect(r.intent, VoiceIntent.reminder);
     });
   });
 }

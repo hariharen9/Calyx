@@ -163,7 +163,9 @@ class VoiceSection extends ConsumerWidget {
           ),
           Srow(
             title: 'Add confident captures automatically',
-            sub: 'High-confidence single captures are added after a short countdown. You can still tap “Review first”.',
+            sub: prefs.voiceAutoAdd
+                ? 'A confident, fully understood capture is added after ${prefs.voiceAutoAddSeconds}s. Tap “Review first” to stop the countdown. Reminders, alarms and anything ambiguous never auto-add.'
+                : 'Off: every capture opens a review card where you can edit the title, date and time before adding.',
             trailing: ToggleSwitch(
               value: prefs.voiceAutoAdd,
               onChanged: (v) {
@@ -176,9 +178,28 @@ class VoiceSection extends ConsumerWidget {
               actions.setPrefer((p) => p.copyWith(voiceAutoAdd: !prefs.voiceAutoAdd));
             },
           ),
+          if (prefs.voiceAutoAdd)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: <Widget>[
+                  for (final s in const <int>[2, 3, 4, 6, 8])
+                    CalyxChip(
+                      label: '${s}s',
+                      selected: prefs.voiceAutoAddSeconds == s,
+                      onTap: () {
+                        actions.buzz(Haptics.tapSmall);
+                        actions.setPrefer((p) => p.copyWith(voiceAutoAddSeconds: s));
+                      },
+                    ),
+                ],
+              ),
+            ),
           Srow(
             title: 'Try voice capture',
-            sub: 'Speak a task, event, reminder, alarm, log or command',
+            sub: 'Say a reminder, task, event, timer, alarm, log or command',
             trailing: AddButton(
               label: 'Speak',
               icon: 'mic',
