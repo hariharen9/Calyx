@@ -145,7 +145,9 @@ class MainActivity : FlutterFragmentActivity() {
                         val startMs = (call.argument<Number>("startMs"))?.toLong() ?: 0L
                         val endMs = (call.argument<Number>("endMs"))?.toLong() ?: 0L
                         val ids = call.argument<List<String>>("calendarIds") ?: emptyList()
-                        result.success(queryCalendarInstances(startMs, endMs, ids.toSet()))
+                        val includeAllDay = call.argument<Boolean>("includeAllDay") ?: true
+                        val hideDeclined = call.argument<Boolean>("hideDeclined") ?: true
+                        result.success(queryCalendarInstances(startMs, endMs, ids.toSet(), includeAllDay, hideDeclined))
                     }
                     else -> result.notImplemented()
                 }
@@ -219,6 +221,8 @@ class MainActivity : FlutterFragmentActivity() {
         startMs: Long,
         endMs: Long,
         onlyIds: Set<String>,
+        includeAllDay: Boolean,
+        hideDeclined: Boolean,
     ): List<Map<String, Any?>> {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
             return emptyList()
@@ -237,12 +241,22 @@ class MainActivity : FlutterFragmentActivity() {
             CalendarContract.Instances.ALL_DAY,
             CalendarContract.Instances.DISPLAY_COLOR,
         )
+        val selection = buildString {
+            append("${CalendarContract.Instances.VISIBLE} = 1")
+            append(" AND (${CalendarContract.Instances.STATUS} IS NULL OR ${CalendarContract.Instances.STATUS} != ${CalendarContract.Events.STATUS_CANCELED})")
+            if (hideDeclined) {
+                append(" AND (${CalendarContract.Instances.SELF_ATTENDEE_STATUS} IS NULL OR ${CalendarContract.Instances.SELF_ATTENDEE_STATUS} != ${CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED})")
+            }
+            if (!includeAllDay) {
+                append(" AND ${CalendarContract.Instances.ALL_DAY} = 0")
+            }
+        }
         val out = mutableListOf<Map<String, Any?>>()
         val seen = HashSet<String>()
         contentResolver.query(
             builder.build(),
             proj,
-            "${CalendarContract.Instances.VISIBLE} = 1",
+            selection,
             null,
             "${CalendarContract.Instances.BEGIN} ASC",
         )?.use { c ->

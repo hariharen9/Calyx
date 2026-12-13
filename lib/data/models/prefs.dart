@@ -43,6 +43,11 @@ class Prefs {
     this.rolloverDismissedDate,
     this.mirrorDeviceCalendar = false,
     this.mirroredCalendarIds = const <String>[],
+    this.mirrorSelectionConfigured = false,
+    this.mirrorIncludeAllDay = true,
+    this.mirrorHideDeclined = true,
+    this.mirrorDeduplicate = true,
+    this.mirrorDaysAhead = 30,
     this.taskOrder = const <String>[],
     this.voiceOnDevice = true,
     this.voiceAutoAdd = true,
@@ -72,6 +77,11 @@ class Prefs {
   final String? rolloverDismissedDate;
   final bool mirrorDeviceCalendar;
   final List<String> mirroredCalendarIds;
+  final bool mirrorSelectionConfigured;
+  final bool mirrorIncludeAllDay;
+  final bool mirrorHideDeclined;
+  final bool mirrorDeduplicate;
+  final int mirrorDaysAhead;
   final List<String> taskOrder;
 
   /// Prefer the OS on-device recognizer (Android silently falls back to the
@@ -109,6 +119,11 @@ class Prefs {
     String? rolloverDismissedDate,
     bool? mirrorDeviceCalendar,
     List<String>? mirroredCalendarIds,
+    bool? mirrorSelectionConfigured,
+    bool? mirrorIncludeAllDay,
+    bool? mirrorHideDeclined,
+    bool? mirrorDeduplicate,
+    int? mirrorDaysAhead,
     List<String>? taskOrder,
     bool? voiceOnDevice,
     bool? voiceAutoAdd,
@@ -136,6 +151,11 @@ class Prefs {
         rolloverDismissedDate: rolloverDismissedDate ?? this.rolloverDismissedDate,
         mirrorDeviceCalendar: mirrorDeviceCalendar ?? this.mirrorDeviceCalendar,
         mirroredCalendarIds: mirroredCalendarIds ?? this.mirroredCalendarIds,
+        mirrorSelectionConfigured: mirrorSelectionConfigured ?? this.mirrorSelectionConfigured,
+        mirrorIncludeAllDay: mirrorIncludeAllDay ?? this.mirrorIncludeAllDay,
+        mirrorHideDeclined: mirrorHideDeclined ?? this.mirrorHideDeclined,
+        mirrorDeduplicate: mirrorDeduplicate ?? this.mirrorDeduplicate,
+        mirrorDaysAhead: mirrorDaysAhead ?? this.mirrorDaysAhead,
         taskOrder: taskOrder ?? this.taskOrder,
         voiceOnDevice: voiceOnDevice ?? this.voiceOnDevice,
         voiceAutoAdd: voiceAutoAdd ?? this.voiceAutoAdd,
@@ -164,6 +184,11 @@ class Prefs {
         if (rolloverDismissedDate != null) 'rolloverDismissedDate': rolloverDismissedDate,
         'mirrorDeviceCalendar': mirrorDeviceCalendar,
         if (mirroredCalendarIds.isNotEmpty) 'mirroredCalendarIds': mirroredCalendarIds,
+        if (mirrorSelectionConfigured) 'mirrorSelectionConfigured': mirrorSelectionConfigured,
+        if (!mirrorIncludeAllDay) 'mirrorIncludeAllDay': mirrorIncludeAllDay,
+        if (!mirrorHideDeclined) 'mirrorHideDeclined': mirrorHideDeclined,
+        if (!mirrorDeduplicate) 'mirrorDeduplicate': mirrorDeduplicate,
+        if (mirrorDaysAhead != 30) 'mirrorDaysAhead': mirrorDaysAhead,
         if (taskOrder.isNotEmpty) 'taskOrder': taskOrder,
         'voiceOnDevice': voiceOnDevice,
         'voiceAutoAdd': voiceAutoAdd,
@@ -217,6 +242,11 @@ class Prefs {
       rolloverDismissedDate: j['rolloverDismissedDate'] is String ? j['rolloverDismissedDate'] as String : null,
       mirrorDeviceCalendar: pick<bool>('mirrorDeviceCalendar', false, isBool),
       mirroredCalendarIds: strList('mirroredCalendarIds'),
+      mirrorSelectionConfigured: pick<bool>('mirrorSelectionConfigured', false, isBool),
+      mirrorIncludeAllDay: pick<bool>('mirrorIncludeAllDay', true, isBool),
+      mirrorHideDeclined: pick<bool>('mirrorHideDeclined', true, isBool),
+      mirrorDeduplicate: pick<bool>('mirrorDeduplicate', true, isBool),
+      mirrorDaysAhead: pick<int>('mirrorDaysAhead', 30, isInt).clamp(7, 90),
       taskOrder: strList('taskOrder'),
       voiceOnDevice: pick<bool>('voiceOnDevice', true, isBool),
       voiceAutoAdd: pick<bool>('voiceAutoAdd', true, isBool),

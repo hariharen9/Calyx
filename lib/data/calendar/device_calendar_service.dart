@@ -80,6 +80,8 @@ class DeviceCalendarService {
     required DateTime from,
     required DateTime to,
     List<String> calendarIds = const <String>[],
+    bool includeAllDay = true,
+    bool hideDeclined = true,
   }) async {
     if (kIsWeb) return const <Item>[];
     try {
@@ -89,6 +91,8 @@ class DeviceCalendarService {
           'startMs': from.millisecondsSinceEpoch,
           'endMs': to.millisecondsSinceEpoch,
           'calendarIds': calendarIds,
+          'includeAllDay': includeAllDay,
+          'hideDeclined': hideDeclined,
         },
       );
       if (raw == null) return const <Item>[];
@@ -96,12 +100,70 @@ class DeviceCalendarService {
       for (final row in raw) {
         if (row is! Map<Object?, Object?>) continue;
         final mapped = _mapInstance(row);
-        if (mapped != null) out.add(mapped);
+        if (mapped == null) continue;
+        if (!includeAllDay && mapped.allDay) continue;
+        out.add(mapped);
       }
       return out;
     } on Object {
       return const <Item>[];
     }
+  }
+
+  /// Picks sensible default calendars on first-time enable instead of dumping
+  /// holidays, birthdays, and every secondary account into the schedule.
+  static List<String> pickDefaultCalendarIds(List<DeviceCalendarInfo> calendars) {
+    if (calendars.isEmpty) return const <String>[];
+    final primaryVisible = calendars.where((c) => c.visible && c.primary).toList();
+    if (primaryVisible.isNotEmpty) {
+      return primaryVisible.map((c) => c.id).toList(growable: false);
+    }
+    bool isNoise(DeviceCalendarInfo c) {
+      final n = c.name.toLowerCase();
+      final a = c.account.toLowerCase();
+      return a.contains('#holiday@group') ||
+          a.contains('#contacts@group') ||
+          n.contains('holiday') ||
+          n.contains('birthday') ||
+          n.contains('week number');
+    }
+
+    final personalVisible = calendars.where((c) => c.visible && !isNoise(c)).toList();
+    if (personalVisible.isNotEmpty) {
+      return <String>[personalVisible.first.id];
+    }
+    final anyVisible = calendars.where((c) => c.visible).toList();
+    if (anyVisible.isNotEmpty) {
+      return <String>[anyVisible.first.id];
+    }
+    return <String>[calendars.first.id];
+  }
+
+  /// Removes mirrored events that duplicate a local Calyx item or another
+  /// mirrored event with the same normalized title, date, and start time.
+  static List<Item> deduplicate(
+    List<Item> mirrored, {
+    Iterable<Item> existing = const <Item>[],
+  }) {
+    if (mirrored.isEmpty) return mirrored;
+    final seen = <String>{};
+    for (final item in existing) {
+      if (item.date == null) continue;
+      seen.add(_dedupeKey(item));
+    }
+    final out = <Item>[];
+    for (final item in mirrored) {
+      final key = _dedupeKey(item);
+      if (seen.add(key)) out.add(item);
+    }
+    return out;
+  }
+
+  static String _dedupeKey(Item item) {
+    final normTitle = item.title.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    final date = item.date ?? '';
+    final time = item.allDay ? 'allday' : (item.start ?? '');
+    return '$normTitle|$date|$time';
   }
 
   Item? _mapInstance(Map<Object?, Object?> row) {

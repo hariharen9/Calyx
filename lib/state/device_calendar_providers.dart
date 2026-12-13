@@ -31,15 +31,21 @@ final mirroredEventsProvider = FutureProvider<List<Item>>((ref) async {
   ref.watch(deviceCalendarRefreshProvider);
   final prefs = ref.watch(prefsProvider).value;
   if (prefs == null || !prefs.mirrorDeviceCalendar) return const <Item>[];
+  if (prefs.mirrorSelectionConfigured && prefs.mirroredCalendarIds.isEmpty) {
+    return const <Item>[];
+  }
   final today = ref.watch(todayProvider);
   final anchor = pd(today);
   final svc = ref.read(deviceCalendarServiceProvider);
   if (!await svc.hasPermission()) return const <Item>[];
-  return svc.queryEvents(
-    from: anchor.subtract(const Duration(days: 14)),
-    to: anchor.add(const Duration(days: 60)),
+  final events = await svc.queryEvents(
+    from: anchor.subtract(const Duration(days: 7)),
+    to: anchor.add(Duration(days: prefs.mirrorDaysAhead)),
     calendarIds: prefs.mirroredCalendarIds,
+    includeAllDay: prefs.mirrorIncludeAllDay,
+    hideDeclined: prefs.mirrorHideDeclined,
   );
+  return prefs.mirrorDeduplicate ? DeviceCalendarService.deduplicate(events) : events;
 });
 
 /// Merges Calyx's database items with mirrored device calendar events (read-only)
@@ -48,7 +54,10 @@ final calendarItemsProvider = Provider<List<Item>>((ref) {
   final local = itemsOrEmpty(ref.watch(itemsProvider));
   final mirrored = ref.watch(mirroredEventsProvider).value ?? const <Item>[];
   if (mirrored.isEmpty) return local;
-  return <Item>[...local, ...mirrored];
+  final dedupe = ref.watch(prefsProvider).value?.mirrorDeduplicate ?? true;
+  final filtered = dedupe ? DeviceCalendarService.deduplicate(mirrored, existing: local) : mirrored;
+  if (filtered.isEmpty) return local;
+  return <Item>[...local, ...filtered];
 });
 
 final mirroredEventByIdProvider = Provider.family<Item?, String>((ref, id) {

@@ -185,4 +185,86 @@ void main() {
     await tester.pumpAndSettle();
     expect(focused, isTrue);
   });
+
+  test('DeviceCalendarService pickDefaultCalendarIds and deduplicate prevent noise and duplicates', () {
+    const cals = <DeviceCalendarInfo>[
+      DeviceCalendarInfo(
+        id: 'h1',
+        name: 'Holidays in India',
+        account: 'en.indian#holiday@group.v.calendar.google.com',
+        colorValue: 0xFF000000,
+        visible: true,
+        primary: false,
+      ),
+      DeviceCalendarInfo(
+        id: 'p1',
+        name: 'Personal',
+        account: 'user@gmail.com',
+        colorValue: 0xFF2D6A4F,
+        visible: true,
+        primary: true,
+      ),
+      DeviceCalendarInfo(
+        id: 'b1',
+        name: 'Birthdays',
+        account: 'addressbook#contacts@group.v.calendar.google.com',
+        colorValue: 0xFF000000,
+        visible: true,
+        primary: false,
+      ),
+    ];
+    expect(DeviceCalendarService.pickDefaultCalendarIds(cals), <String>['p1']);
+
+    const local = Item(
+      id: 'local-1',
+      type: ItemType.event,
+      title: 'Product Sync',
+      date: '2026-12-15',
+      start: '14:00',
+    );
+    const mirrored = <Item>[
+      Item(
+        id: 'devcal:1:10:1',
+        type: ItemType.event,
+        title: 'product   sync ',
+        date: '2026-12-15',
+        start: '14:00',
+      ),
+      Item(
+        id: 'devcal:1:11:1',
+        type: ItemType.event,
+        title: 'Dentist',
+        date: '2026-12-16',
+        start: '10:00',
+      ),
+      Item(
+        id: 'devcal:2:11:1',
+        type: ItemType.event,
+        title: 'Dentist',
+        date: '2026-12-16',
+        start: '10:00',
+      ),
+    ];
+
+    final deduped = DeviceCalendarService.deduplicate(mirrored, existing: <Item>[local]);
+    expect(deduped.map((e) => e.id).toList(), <String>['devcal:1:11:1']);
+  });
+
+  test('Prefs round-trips device calendar filter preferences', () {
+    const prefs = Prefs(
+      mirrorDeviceCalendar: true,
+      mirroredCalendarIds: <String>['p1'],
+      mirrorSelectionConfigured: true,
+      mirrorIncludeAllDay: false,
+      mirrorHideDeclined: false,
+      mirrorDeduplicate: false,
+      mirrorDaysAhead: 60,
+    );
+    final decoded = Prefs.decode(prefs.encode());
+    expect(decoded.mirrorSelectionConfigured, isTrue);
+    expect(decoded.mirrorIncludeAllDay, isFalse);
+    expect(decoded.mirrorHideDeclined, isFalse);
+    expect(decoded.mirrorDeduplicate, isFalse);
+    expect(decoded.mirrorDaysAhead, 60);
+  });
 }

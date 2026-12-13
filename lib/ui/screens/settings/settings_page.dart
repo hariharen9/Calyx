@@ -204,6 +204,24 @@ class _DeviceCalendarMirrorRows extends ConsumerWidget {
       actions.toast('Calendar permission is needed to mirror device events');
       return;
     }
+    if (!prefs.mirrorSelectionConfigured && prefs.mirroredCalendarIds.isEmpty) {
+      final cals = await svc.listCalendars();
+      final picked = DeviceCalendarService.pickDefaultCalendarIds(cals);
+      await actions.setPrefer(
+        (p) => p.copyWith(
+          mirrorDeviceCalendar: true,
+          mirroredCalendarIds: picked,
+          mirrorSelectionConfigured: true,
+        ),
+      );
+      ref.read(deviceCalendarRefreshProvider.notifier).bump();
+      actions.toast(
+        picked.isEmpty
+            ? 'Device calendars mirrored'
+            : 'Mirrored ${picked.length} primary calendar${picked.length == 1 ? '' : 's'}',
+      );
+      return;
+    }
     await actions.setPrefer((p) => p.copyWith(mirrorDeviceCalendar: true));
     ref.read(deviceCalendarRefreshProvider.notifier).bump();
     actions.toast('Device calendars mirrored');
@@ -214,7 +232,8 @@ class _DeviceCalendarMirrorRows extends ConsumerWidget {
     final t = context.t;
     final actions = ref.read(appActionsProvider);
     final calsAsync = prefs.mirrorDeviceCalendar ? ref.watch(deviceCalendarsProvider) : null;
-    final selected = prefs.mirroredCalendarIds;
+    final mirroredAsync = prefs.mirrorDeviceCalendar ? ref.watch(mirroredEventsProvider) : null;
+    final mirroredCount = mirroredAsync?.value?.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,20 +266,48 @@ class _DeviceCalendarMirrorRows extends ConsumerWidget {
                     ],
                   );
                 }
+                final sortedCals = List<DeviceCalendarInfo>.of(cals)
+                  ..sort((a, b) {
+                    if (a.primary != b.primary) return a.primary ? -1 : 1;
+                    if (a.visible != b.visible) return a.visible ? -1 : 1;
+                    final byAcc = a.account.compareTo(b.account);
+                    return byAcc != 0 ? byAcc : a.name.compareTo(b.name);
+                  });
+
+                final isAllImplicit = !prefs.mirrorSelectionConfigured && prefs.mirroredCalendarIds.isEmpty;
+                final activeIds = isAllImplicit
+                    ? cals.where((c) => c.visible).map((c) => c.id).toSet()
+                    : prefs.mirroredCalendarIds.toSet();
+                final primaryIds = DeviceCalendarService.pickDefaultCalendarIds(cals);
+                final allIds = cals.map((c) => c.id).toList(growable: false);
+
+                final summaryParts = <String>[
+                  '${activeIds.length} of ${cals.length} calendars',
+                  if (mirroredCount != null) '$mirroredCount event${mirroredCount == 1 ? '' : 's'}',
+                ];
+
+                void setSelection(List<String> ids) {
+                  actions.buzz(Haptics.tapSmall);
+                  actions.setPrefer(
+                    (p) => p.copyWith(
+                      mirroredCalendarIds: ids,
+                      mirrorSelectionConfigured: true,
+                    ),
+                  );
+                }
+
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Row(
                       children: <Widget>[
                         Expanded(
-                          child: Text(
-                            selected.isEmpty ? 'Showing all visible calendars' : '${selected.length} selected',
-                            style: context.tx.srowSmall,
-                          ),
+                          child: Text(summaryParts.join(' · '), style: context.tx.srowSmall),
                         ),
                         GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
+                            actions.buzz(Haptics.tapSmall);
                             ref.read(deviceCalendarRefreshProvider.notifier).bump();
                             actions.toast('Calendars refreshed');
                           },
@@ -277,24 +324,97 @@ class _DeviceCalendarMirrorRows extends ConsumerWidget {
                       runSpacing: 6,
                       children: <Widget>[
                         CalyxChip(
-                          label: 'All',
-                          selected: selected.isEmpty,
-                          onTap: () => actions.setPrefer((p) => p.copyWith(mirroredCalendarIds: const <String>[])),
+                          label: 'Primary',
+                          selected: primaryIds.isNotEmpty &&
+                              activeIds.length == primaryIds.length &&
+                              primaryIds.every(activeIds.contains),
+                          onTap: () => setSelection(primaryIds),
                         ),
-                        for (final c in cals)
+                        CalyxChip(
+                          label: 'All',
+                          selected: activeIds.length == allIds.length,
+                          onTap: () => setSelection(allIds),
+                        ),
+                        CalyxChip(
+                          label: 'None',
+                          selected: activeIds.isEmpty,
+                          onTap: () => setSelection(const <String>[]),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: t.surface2,
+                        borderRadius: BorderRadius.circular(t.rMd),
+                      ),
+                      child: Column(
+                        children: <Widget>[
+                          for (var i = 0; i < sortedCals.length; i++) ...[
+                            if (i > 0) Container(height: 1, color: t.line),
+                            _CalendarPickRow(
+                              cal: sortedCals[i],
+                              selected: activeIds.contains(sortedCals[i].id),
+                              onToggle: () {
+                                final next = Set<String>.of(activeIds);
+                                if (!next.add(sortedCals[i].id)) {
+                                  next.remove(sortedCals[i].id);
+                                }
+                                setSelection(next.toList(growable: false));
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _MirrorFilterToggle(
+                      title: 'Hide duplicate events',
+                      sub: 'Skip events matching Calyx or another calendar',
+                      value: prefs.mirrorDeduplicate,
+                      onChanged: (v) {
+                        actions.buzz(Haptics.toggle);
+                        actions.setPrefer((p) => p.copyWith(mirrorDeduplicate: v));
+                      },
+                    ),
+                    _MirrorFilterToggle(
+                      title: 'Include all-day events',
+                      sub: 'Show holidays, birthdays and full-day blocks',
+                      value: prefs.mirrorIncludeAllDay,
+                      onChanged: (v) {
+                        actions.buzz(Haptics.toggle);
+                        actions.setPrefer((p) => p.copyWith(mirrorIncludeAllDay: v));
+                      },
+                    ),
+                    _MirrorFilterToggle(
+                      title: 'Hide declined invites',
+                      sub: 'Skip meetings you declined',
+                      value: prefs.mirrorHideDeclined,
+                      onChanged: (v) {
+                        actions.buzz(Haptics.toggle);
+                        actions.setPrefer((p) => p.copyWith(mirrorHideDeclined: v));
+                      },
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            'Mirror window',
+                            style: context.tx.body(13, weight: FontWeight.w600, color: t.text),
+                          ),
+                        ),
+                        for (final days in const <int>[14, 30, 60]) ...[
+                          if (days != 14) const SizedBox(width: 6),
                           CalyxChip(
-                            label: c.name,
-                            selected: selected.contains(c.id),
+                            label: '${days}d',
+                            selected: prefs.mirrorDaysAhead == days,
                             onTap: () {
-                              final next = List<String>.of(selected);
-                              if (next.contains(c.id)) {
-                                next.remove(c.id);
-                              } else {
-                                next.add(c.id);
-                              }
-                              actions.setPrefer((p) => p.copyWith(mirroredCalendarIds: next));
+                              actions.buzz(Haptics.tapSmall);
+                              actions.setPrefer((p) => p.copyWith(mirrorDaysAhead: days));
                             },
                           ),
+                        ],
                       ],
                     ),
                   ],
@@ -303,6 +423,113 @@ class _DeviceCalendarMirrorRows extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _CalendarPickRow extends StatelessWidget {
+  const _CalendarPickRow({
+    required this.cal,
+    required this.selected,
+    required this.onToggle,
+  });
+
+  final DeviceCalendarInfo cal;
+  final bool selected;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final subParts = <String>[
+      if (cal.account.isNotEmpty) cal.account,
+      if (cal.primary) 'Primary',
+      if (!cal.visible) 'Hidden on phone',
+    ];
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onToggle,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: Color(cal.colorValue),
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    cal.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tx.body(13.5, weight: FontWeight.w600, color: t.text),
+                  ),
+                  if (subParts.isNotEmpty)
+                    Text(
+                      subParts.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tx.body(11.5, color: t.muted),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            ToggleSwitch(value: selected, onChanged: (_) => onToggle()),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MirrorFilterToggle extends StatelessWidget {
+  const _MirrorFilterToggle({
+    required this.title,
+    required this.sub,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String sub;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(title, style: context.tx.body(13, weight: FontWeight.w600, color: t.text)),
+                  Text(sub, style: context.tx.body(11.5, color: t.muted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            ToggleSwitch(value: value, onChanged: onChanged),
+          ],
+        ),
+      ),
     );
   }
 }
