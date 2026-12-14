@@ -142,6 +142,26 @@ class AppActions {
         if (t == null) return;
         final done = !t.done;
         buzz(done ? const <int>[10, 30, 10] : Haptics.tapTab);
+        if (done && t.type == ItemType.task && t.repeat != null) {
+          final base = t.date == null ? t.copyWith(date: today) : t;
+          final anchor = base.date!.compareTo(today) >= 0 ? base.date! : today;
+          final next = nextAfter(base, anchor);
+          if (next != null) {
+            final rolled = base.copyWith(
+              date: next,
+              done: false,
+              subs: base.subs.map((s) => s.copyWith(d: false)).toList(growable: false),
+            );
+            await itemsRepo.upsert(rolled);
+            if (showToast) {
+              toast(
+                'Completed · Next: ${dayLabel(next, today: today)}',
+                undo: () => guard(() => itemsRepo.upsert(t)),
+              );
+            }
+            return;
+          }
+        }
         await itemsRepo.setDone(id, done);
         if (done && showToast) {
           toast('Task completed', undo: () => guard(() => itemsRepo.setDone(id, false)));
@@ -149,6 +169,11 @@ class AppActions {
       });
 
   Future<void> setItemDone(String id, bool done) => guard(() async {
+        final t = item(id);
+        if (done && t != null && t.type == ItemType.task && t.repeat != null) {
+          await toggleTask(id);
+          return;
+        }
         buzz(Haptics.toggle);
         await itemsRepo.setDone(id, done);
         toast(

@@ -106,6 +106,24 @@ void main() {
     expect(alerts[1].body, 'Today');
   });
 
+  test('timed and recurring tasks schedule at their start time and honor alert style', () {
+    final vitamins = Item(
+      id: 'vit',
+      type: ItemType.task,
+      title: 'Take vitamins',
+      date: '2026-10-14',
+      start: '20:30',
+      alert: 'loud',
+      repeat: const Repeat(unit: 'day', every: 1),
+    );
+    final alerts = planAlerts(<Item>[vitamins], const Prefs(), now, horizonDays: 2);
+    expect(alerts.length, 3);
+    expect(alerts[0].when, DateTime(2026, 10, 14, 20, 30));
+    expect(alerts[0].body, 'Recurring task');
+    expect(alerts[0].loud, isTrue);
+    expect(alerts[1].when, DateTime(2026, 10, 15, 20, 30));
+  });
+
   test('repeating items expand across the horizon', () {
     final standup = Item(
       id: 's',

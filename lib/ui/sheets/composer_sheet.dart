@@ -110,7 +110,12 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
       if (c.type == ItemType.task && widget.date == null && nav.tab == Tab.tasks && nav.taskTab == TaskTab.anytime) {
         c.date = '';
       }
-      _fillTimes();
+      if (c.type != ItemType.task) {
+        _fillTimes();
+      } else {
+        c.start = '';
+        c.end = '';
+      }
     }
 
     titleCtl.text = c.title;
@@ -279,9 +284,14 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
               repeat: kRepeatPresets['yearly'],
             );
           case ItemType.task:
+            final taskStart = c.start.isEmpty ? null : c.start;
+            final taskDate = c.date.isEmpty ? (rep != null || taskStart != null ? today : null) : c.date;
             saved = it.copyWith(
               title: title,
-              date: c.date.isEmpty ? null : c.date,
+              date: taskDate,
+              start: taskStart,
+              alert: taskStart == null || c.alert.isEmpty ? null : c.alert,
+              repeat: rep,
               pri: c.pri,
               notes: notes,
               k: c.k,
@@ -339,17 +349,22 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
           );
           msg = 'Birthday added';
         case ItemType.task:
+          final taskStart = c.start.isEmpty ? null : c.start;
+          final taskDate = c.date.isEmpty ? (rep != null || taskStart != null ? today : null) : c.date;
           item = Item(
             id: id,
             type: ItemType.task,
             title: title,
-            date: c.date.isEmpty ? null : c.date,
+            date: taskDate,
+            start: taskStart,
+            alert: taskStart == null || c.alert.isEmpty ? null : c.alert,
+            repeat: rep,
             pri: c.pri,
             k: c.k,
             notes: notes,
             subs: List<Sub>.of(c.subs),
           );
-          msg = 'Task added';
+          msg = rep != null ? 'Recurring task added' : 'Task added';
       }
       await actions.saveItem(item, message: msg);
       _syncNavAfterSave(item, today);
@@ -474,6 +489,8 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
                         _fillTimes();
                       } else if (_tab == _CreateTab.task) {
                         c.type = ItemType.task;
+                        c.start = '';
+                        c.end = '';
                       } else if (_tab == _CreateTab.countdown) {
                         if (c.date.isEmpty || c.date == today) c.date = addKey(today, 7);
                       }
@@ -499,8 +516,9 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
                   _dateSection(context, today, type),
                   if (type == ItemType.event) _eventTimeSection(context, now, today, hour),
                   if (type == ItemType.reminder) _reminderTimeSection(context, now, today, hour, prefs),
-                  if (type == ItemType.task) _taskSection(context),
-                  if (type == ItemType.event || type == ItemType.reminder) _repeatSection(context),
+                  if (type == ItemType.task) _taskSection(context, now, today, hour),
+                  if (type == ItemType.event || type == ItemType.reminder || type == ItemType.task)
+                    _repeatSection(context),
                   if (type == ItemType.event || type == ItemType.reminder)
                     field('Location', Inp(controller: locCtl, placeholder: 'Optional', onChanged: (v) => c.loc = v)),
                   _colourSection(context),
@@ -910,11 +928,79 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
     );
   }
 
-  Widget _taskSection(BuildContext context) {
+  Widget _taskSection(BuildContext context, DateTime now, String today, String hour) {
     final t = context.t;
+    final plus15 = hm((nowMin(now).ceil() + 15).clamp(0, 23 * 60 + 55));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        Fld(
+          label: 'Remind at',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (c.start.isNotEmpty)
+                TimeField(
+                  label: 'Time',
+                  value: c.start,
+                  display: fmtT(c.start, hour: hour),
+                  onChanged: (v) => setState(() {
+                    c.start = v;
+                    if (c.date.isEmpty) c.date = today;
+                  }),
+                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _ChoiceChip(
+                    label: 'No time',
+                    active: c.start.isEmpty,
+                    onTap: () {
+                      ref.read(appActionsProvider).buzz(Haptics.tapSmall);
+                      setState(() {
+                        c.start = '';
+                        c.alert = '';
+                      });
+                    },
+                  ),
+                  for (final st in <(String, String)>[
+                    if (c.date.isEmpty || c.date == today) (plus15, '+15m'),
+                    ('09:00', fmtT('09:00', hour: hour)),
+                    ('14:00', fmtT('14:00', hour: hour)),
+                    ('18:00', fmtT('18:00', hour: hour)),
+                  ])
+                    _ChoiceChip(
+                      label: st.$2,
+                      active: c.start == st.$1,
+                      onTap: () {
+                        ref.read(appActionsProvider).buzz(Haptics.tapSmall);
+                        setState(() {
+                          c.start = st.$1;
+                          if (c.date.isEmpty) c.date = today;
+                        });
+                      },
+                    ),
+                ],
+              ),
+              if (c.start.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 12),
+                SegControl(
+                  small: true,
+                  margin: EdgeInsets.zero,
+                  options: const <SegOption>[
+                    SegOption('', 'App default'),
+                    SegOption('standard', 'Standard'),
+                    SegOption('loud', 'Loud alarm'),
+                  ],
+                  value: c.alert,
+                  onHaptic: () => ref.read(appActionsProvider).buzz(Haptics.tapSmall),
+                  onChanged: (v) => setState(() => c.alert = v),
+                ),
+              ],
+            ],
+          ),
+        ),
         Fld(
           label: 'Priority',
           child: SegControl(

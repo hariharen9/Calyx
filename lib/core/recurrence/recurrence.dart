@@ -86,3 +86,14 @@ String? nextOcc(Item it, {required String today}) {
   }
   return it.date;
 }
+
+/// Finds the next occurrence of a repeating [Item] strictly after [afterKey]
+/// (used when completing a recurring task so its due date advances cleanly).
+String? nextAfter(Item it, String afterKey) {
+  if (it.date == null || it.repeat == null) return null;
+  for (var i = 1; i <= 400; i++) {
+    final k = addKey(afterKey, i);
+    if (occursOn(it, k)) return k;
+  }
+  return null;
+}

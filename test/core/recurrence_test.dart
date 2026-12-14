@@ -57,6 +57,18 @@ void main() {
     expect(nextOcc(it, today: '2026-10-15'), '2026-10-21');
   });
 
+  test('nextAfter finds the next occurrence strictly after a given date', () {
+    final t = Item(
+      id: 't1',
+      type: ItemType.task,
+      title: 'Vitamins',
+      date: '2026-10-14',
+      repeat: kRepeatPresets['daily'],
+    );
+    expect(nextAfter(t, '2026-10-14'), '2026-10-15');
+    expect(nextAfter(t, '2026-10-20'), '2026-10-21');
+  });
+
   test('repKey and repLabel', () {
     expect(repKey(kRepeatPresets['weekdays']), 'weekdays');
     expect(repLabel(kRepeatPresets['weekdays']), 'Weekdays');

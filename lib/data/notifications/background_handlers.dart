@@ -2,7 +2,10 @@ import 'package:clock/clock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../../core/recurrence/recurrence.dart';
+import '../../core/time/date_utils.dart';
 import '../db/app_database.dart';
+import '../models/item.dart';
 import '../models/prefs.dart';
 import '../repos/drift_repos.dart';
 import '../repos/prefs_repo.dart';
@@ -60,7 +63,34 @@ Future<void> markDoneFromPayload(String payload) async {
   if (info == null) return;
   final db = AppDatabase();
   try {
-    await DriftItemsRepo(db).setDone(info.itemId, true);
+    final repo = DriftItemsRepo(db);
+    final items = await repo.watchAll().first;
+    Item? target;
+    for (final it in items) {
+      if (it.id == info.itemId) {
+        target = it;
+        break;
+      }
+    }
+    if (target != null && target.type == ItemType.task && target.repeat != null) {
+      final today = ymd(const Clock().now());
+      final base = target.date == null ? target.copyWith(date: today) : target;
+      final anchor = base.date!.compareTo(today) >= 0 ? base.date! : today;
+      final next = nextAfter(base, anchor);
+      if (next != null) {
+        await repo.upsert(
+          base.copyWith(
+            date: next,
+            done: false,
+            subs: base.subs.map((s) => s.copyWith(d: false)).toList(growable: false),
+          ),
+        );
+      } else {
+        await repo.setDone(info.itemId, true);
+      }
+    } else {
+      await repo.setDone(info.itemId, true);
+    }
   } finally {
     await db.close();
   }

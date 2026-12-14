@@ -28,6 +28,11 @@ class ItemSheet extends ConsumerWidget {
     final rows = <(String, String)>[];
     if (isTask) {
       rows.add(('Due', item.date != null ? longDate(item.date!) : 'No due date'));
+      if (item.start != null && item.start!.isNotEmpty) {
+        rows.add(('Remind at', fmtT(item.start, hour: hour)));
+        final loud = item.alert == 'loud' || (item.alert == null && (prefs?.alarm ?? 'standard') == 'loud');
+        rows.add(('Alert', loud ? 'Loud alarm' : 'Standard notification'));
+      }
       rows.add(('Priority', const <String, String>{'high': 'High', 'med': 'Medium', 'low': 'Low'}[item.pri ?? 'med'] ?? 'Medium'));
     } else if (item.type == ItemType.event) {
       rows.add(('Date', longDate(date)));

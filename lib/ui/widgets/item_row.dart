@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/icons/calyx_icon.dart';
+import '../../core/recurrence/recurrence.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/token_scope.dart';
 import '../../core/theme/tokens.dart';
@@ -232,6 +233,7 @@ class TaskRowView extends StatelessWidget {
     this.onSubCheck,
     this.showSubs = false,
     this.onToggleSubs,
+    this.hour = '24h',
   });
 
   final Item item;
@@ -244,6 +246,7 @@ class TaskRowView extends StatelessWidget {
   final void Function(int index)? onSubCheck;
   final bool showSubs;
   final VoidCallback? onToggleSubs;
+  final String hour;
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +254,10 @@ class TaskRowView extends StatelessWidget {
     final subs = item.subs;
     final sd = subs.where((s) => s.d).length;
     final over = !item.done && item.date != null && item.date!.compareTo(today) < 0;
-    final dueText = item.date != null ? (over ? 'Overdue · ' : '') + dayLabel(item.date!, today: today, short: true) : null;
+    final hasTime = item.start != null && item.start!.isNotEmpty;
+    final dueBase = item.date != null ? (over ? 'Overdue · ' : '') + dayLabel(item.date!, today: today, short: true) : null;
+    final dueText = dueBase != null && hasTime ? '$dueBase · ${fmtT(item.start, hour: hour)}' : (dueBase ?? (hasTime ? fmtT(item.start, hour: hour) : null));
+    final repText = item.repeat != null ? repLabel(item.repeat) : null;
     final priKey = item.pri ?? 'med';
     final priColor = <String, Color>{'high': t.hi, 'med': t.md, 'low': t.lo}[priKey] ?? t.md;
     final priLabel = <String, String>{'high': 'High', 'med': 'Medium', 'low': 'Low'}[priKey] ?? 'Medium';
@@ -340,6 +346,22 @@ class TaskRowView extends StatelessWidget {
                                           ),
                                         ),
                                       _PriorityPill(label: priLabel, color: priColor),
+                                      if (repText != null && repText.isNotEmpty)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: t.surface2,
+                                            borderRadius: BorderRadius.circular(t.rPill),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              CalyxIcon('repeat', size: 11, color: t.muted),
+                                              const SizedBox(width: 4),
+                                              Text(repText, style: context.tx.meta.copyWith(color: t.muted)),
+                                            ],
+                                          ),
+                                        ),
                                       if (subs.isNotEmpty)
                                         _SubProgressPill(
                                           done: sd,

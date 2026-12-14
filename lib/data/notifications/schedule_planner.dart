@@ -58,9 +58,9 @@ int notificationId(String itemId, String date, String kind, {bool snooze = false
     fnv1a31('$itemId|$date|$kind${snooze ? '|snooze' : ''}');
 
 /// Whether this item rings as a loud alarm. A per-item alert overrides the
-/// global preference; only reminders can be loud (PLAN.md 5.8).
+/// global preference; reminders and timed tasks can be loud.
 bool isLoudAlert(Item item, Prefs prefs) =>
-    item.type == ItemType.reminder &&
+    (item.type == ItemType.reminder || (item.type == ItemType.task && item.start != null)) &&
     (item.alert == 'loud' || (item.alert == null && prefs.alarm == 'loud'));
 
 /// Plans every alert in the horizon. Pure: same inputs, same list.
@@ -122,8 +122,15 @@ List<PlannedAlert> planAlerts(
           final loc = item.loc;
           body = 'Starts at ${fmtT(start, hour: prefs.hour)}${loc != null && loc.isNotEmpty ? ' · $loc' : ''}';
         case ItemType.task:
-          when = atTime(k, Assumptions.taskAlertTime);
-          body = 'Due today';
+          final start = item.start;
+          if (start != null) {
+            when = atTime(k, start);
+            body = item.repeat != null ? 'Recurring task' : 'Task reminder';
+            isLoud = isLoudAlert(item, prefs);
+          } else {
+            when = atTime(k, Assumptions.taskAlertTime);
+            body = 'Due today';
+          }
         case ItemType.birthday:
           when = atTime(k, Assumptions.birthdayAlertTime);
           body = 'Today';
