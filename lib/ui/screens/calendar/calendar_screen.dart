@@ -119,34 +119,26 @@ class _RepeatsToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: active ? t.accentSoft : t.surface,
-          borderRadius: BorderRadius.circular(t.rPill),
-          border: Border.all(
-            color: active ? t.accent : t.line,
-            width: t.bw,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            CalyxIcon('repeat', size: 13, color: active ? t.accent : t.muted),
-            const SizedBox(width: 4),
-            Text(
-              'Repeats',
-              style: context.tx.body(
-                12.5,
-                weight: FontWeight.w600,
-                color: active ? t.accent : t.muted,
-              ),
+    return Semantics(
+      button: true,
+      toggled: active,
+      label: 'Show repeating tasks',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: active ? t.accentSoft : t.surface,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: active ? t.accent : t.line,
+              width: t.bw,
             ),
-          ],
+          ),
+          alignment: Alignment.center,
+          child: CalyxIcon('repeat', size: 15, color: active ? t.accent : t.muted),
         ),
       ),
     );

@@ -50,7 +50,7 @@ class WebSidebar extends ConsumerWidget {
               children: <Widget>[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.asset('assets/images/main-icon-leaf.png', width: 28, height: 28),
+                  child: Image.asset('assets/images/main-icon-leaf.webp', width: 28, height: 28),
                 ),
                 const SizedBox(width: 10),
                 Text('Calyx', style: tx.h1.copyWith(fontSize: 22)),

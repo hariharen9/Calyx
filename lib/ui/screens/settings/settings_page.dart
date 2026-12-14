@@ -110,7 +110,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(14),
                             child: Image.asset(
-                              'assets/images/main-icon-leaf.png',
+                              'assets/images/main-icon-leaf.webp',
                               width: 52,
                               height: 52,
                               fit: BoxFit.cover,

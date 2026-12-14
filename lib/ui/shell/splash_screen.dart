@@ -143,7 +143,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(t.id == 'editorial' ? t.rMd : 22),
                                     child: Image.asset(
-                                      'assets/images/main-icon-leaf.png',
+                                      'assets/images/main-icon-leaf.webp',
                                       fit: BoxFit.cover,
                                     ),
                                   ),
