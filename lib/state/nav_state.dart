@@ -94,6 +94,7 @@ class NavState {
     this.page,
     this.commandOpen = false,
     this.settingsOpen = false,
+    this.showTaskRepeats = false,
     this.counter = 0,
     this.tabNavSeq = 0,
   });
@@ -113,6 +114,7 @@ class NavState {
   final PageRouteState? page;
   final bool commandOpen;
   final bool settingsOpen; // kept for completeness; page handles settings
+  final bool showTaskRepeats; // preview future recurring tasks on Calendar
   final int counter; // monotonically increasing sheet/page key source
   final int tabNavSeq; // increments on tab navigation to replay stagger
 
@@ -132,6 +134,7 @@ class NavState {
     PageRouteState? Function()? page,
     bool? commandOpen,
     bool? settingsOpen,
+    bool? showTaskRepeats,
     int? counter,
     int? tabNavSeq,
   }) {
@@ -151,6 +154,7 @@ class NavState {
       page: page != null ? page() : this.page,
       commandOpen: commandOpen ?? this.commandOpen,
       settingsOpen: settingsOpen ?? this.settingsOpen,
+      showTaskRepeats: showTaskRepeats ?? this.showTaskRepeats,
       counter: counter ?? this.counter,
       tabNavSeq: tabNavSeq ?? this.tabNavSeq,
     );
@@ -187,6 +191,7 @@ class NavController extends Notifier<NavState> {
   void closePage() => state = state.copyWith(page: () => null, counter: _next());
 
   void setCommand(bool open) => state = state.copyWith(commandOpen: open);
+  void toggleShowTaskRepeats() => state = state.copyWith(showTaskRepeats: !state.showTaskRepeats);
 }
 
 final navProvider = NotifierProvider<NavController, NavState>(NavController.new);

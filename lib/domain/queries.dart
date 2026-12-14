@@ -8,9 +8,15 @@ import '../data/models/item.dart';
 String sortKey(Item i) => i.allDay ? '00:00' : (i.start ?? '99:99');
 
 /// `itemsOn(key)` — items occurring on a date key, sorted by time of day.
-List<Item> itemsOn(List<Item> items, String key) {
+/// By default recurring tasks show only on their next active `date` so Month/Agenda
+/// views don't flood with dots; pass `expandTaskRepeats: true` to preview all dates.
+List<Item> itemsOn(List<Item> items, String key, {bool expandTaskRepeats = false}) {
   final out = items
-      .where((i) => i.type == ItemType.task && i.done ? i.date == key : occursOn(i, key))
+      .where(
+        (i) => i.type == ItemType.task
+            ? (expandTaskRepeats && !i.done ? occursOn(i, key) : i.date == key)
+            : occursOn(i, key),
+      )
       .toList();
   out.sort((a, b) => sortKey(a).compareTo(sortKey(b)));
   return out;
@@ -111,9 +117,10 @@ Dots dotsFor(
   Color Function(int k) ck,
   Color hi,
   Color md,
-  Color lo,
-) {
-  final its = itemsOn(items, key).where((i) => i.type != ItemType.reminder);
+  Color lo, {
+  bool expandTaskRepeats = false,
+}) {
+  final its = itemsOn(items, key, expandTaskRepeats: expandTaskRepeats).where((i) => i.type != ItemType.reminder);
   final cols = <Color>[];
   var count = 0;
   for (final i in its) {

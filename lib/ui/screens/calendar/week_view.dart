@@ -38,7 +38,7 @@ class WeekView extends ConsumerWidget {
         ? '${start.day} – ${end.day} ${kMonthShort[end.month - 1]}'
         : '${start.day} ${kMonthShort[start.month - 1]} – ${end.day} ${kMonthShort[end.month - 1]}';
 
-    final selItems = itemsOn(items, sel);
+    final selItems = itemsOn(items, sel, expandTaskRepeats: nav.showTaskRepeats);
     final allday = selItems.where((i) => i.allDay || i.type == ItemType.task).toList();
     final timedItems = selItems
         .where((i) => !i.allDay && i.type != ItemType.task && i.start != null)

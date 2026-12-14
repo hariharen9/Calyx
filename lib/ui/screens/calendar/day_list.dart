@@ -21,7 +21,8 @@ class DayListWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final actions = ref.read(appActionsProvider);
-    final items = itemsOn(ref.watch(calendarItemsProvider), date);
+    final expandRepeats = ref.watch(navProvider.select((n) => n.showTaskRepeats));
+    final items = itemsOn(ref.watch(calendarItemsProvider), date, expandTaskRepeats: expandRepeats);
     final compact = context.compactDensity;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -34,7 +34,7 @@ class AgendaView extends ConsumerWidget {
 
     for (var i = 0; i < days; i++) {
       final k = addKey(start, i);
-      final dayAll = itemsOn(items, k);
+      final dayAll = itemsOn(items, k, expandTaskRepeats: nav.showTaskRepeats);
       for (final x in dayAll) {
         counts[AgendaFilter.all] = (counts[AgendaFilter.all] ?? 0) + 1;
         if (x.type == ItemType.event || x.type == ItemType.birthday) {

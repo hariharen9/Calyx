@@ -140,7 +140,15 @@ class MonthView extends ConsumerWidget {
                                 selected: selected,
                                 today: today,
                                 hour: hour,
-                                dots: dotsFor(items, cellKey, t.ck, t.hi, t.md, t.lo),
+                                dots: dotsFor(
+                                  items,
+                                  cellKey,
+                                  t.ck,
+                                  t.hi,
+                                  t.md,
+                                  t.lo,
+                                  expandTaskRepeats: nav.showTaskRepeats,
+                                ),
                                 onTap: (k) {
                                   final navNotifier = ref.read(navProvider.notifier);
                                   if (cellDate.month != month || cellDate.year != year) {

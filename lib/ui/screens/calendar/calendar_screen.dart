@@ -43,6 +43,13 @@ class CalendarScreen extends ConsumerWidget {
             sub: sub,
             title: 'Calendar',
             actions: <Widget>[
+              _RepeatsToggle(
+                active: nav.showTaskRepeats,
+                onTap: () {
+                  actions.buzz(Haptics.tapSmall);
+                  ref.read(navProvider.notifier).toggleShowTaskRepeats();
+                },
+              ),
               PillBtn(
                 label: 'Today',
                 onTap: () {
@@ -102,3 +109,46 @@ class CalendarScreen extends ConsumerWidget {
 
 /// Shared formatter re-export for calendar subviews.
 String shortDate(String k) => dayLabel(k, today: k, short: true);
+
+class _RepeatsToggle extends StatelessWidget {
+  const _RepeatsToggle({required this.active, required this.onTap});
+
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: active ? t.accentSoft : t.surface,
+          borderRadius: BorderRadius.circular(t.rPill),
+          border: Border.all(
+            color: active ? t.accent : t.line,
+            width: t.bw,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            CalyxIcon('repeat', size: 13, color: active ? t.accent : t.muted),
+            const SizedBox(width: 4),
+            Text(
+              'Repeats',
+              style: context.tx.body(
+                12.5,
+                weight: FontWeight.w600,
+                color: active ? t.accent : t.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
