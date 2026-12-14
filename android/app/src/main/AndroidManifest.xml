@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Required by the alarm package for uninterrupted loud alarms. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Floating bottom reminder card over other apps (opt-in in Settings). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Live read-only mirroring of Android / Google device calendars. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
@@ -177,6 +179,13 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/calyx_widget_glance_info" />
         </receiver>
+
+        <service
+            android:name=".overlay.ReminderOverlayService"
+            android:exported="false" />
+        <receiver
+            android:name=".overlay.ReminderOverlayReceiver"
+            android:exported="false" />
     </application>
 
     <queries>

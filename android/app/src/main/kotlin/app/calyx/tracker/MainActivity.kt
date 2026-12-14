@@ -14,6 +14,8 @@ import android.provider.CalendarContract
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import app.calyx.tracker.overlay.ReminderOverlayService
+import app.calyx.tracker.overlay.ReminderOverlayStore
 import app.calyx.tracker.widgets.WidgetStore
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -179,6 +181,64 @@ class MainActivity : FlutterFragmentActivity() {
         WidgetStore.liveToggleHandler = { taskId ->
             runOnUiThread { widgetsChannel.invokeMethod("onWidgetToggle", taskId) }
         }
+
+        val overlayChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calyx.overlay")
+        overlayChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "hasPermission" -> result.success(ReminderOverlayStore.canDrawOverlays(this))
+                "requestPermission" -> {
+                    if (!ReminderOverlayStore.canDrawOverlays(this)) {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:$packageName"),
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                    result.success(ReminderOverlayStore.canDrawOverlays(this))
+                }
+                "syncAlerts" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val alerts = call.arguments as? List<Map<String, Any?>> ?: emptyList()
+                    ReminderOverlayStore.syncAlerts(this, alerts)
+                    result.success(null)
+                }
+                "showOverlay" -> {
+                    if (!ReminderOverlayStore.canDrawOverlays(this)) {
+                        result.success(false)
+                    } else {
+                        val svc = Intent(this, ReminderOverlayService::class.java).apply {
+                            putExtra("title", call.argument<String>("title") ?: "Submit weekly report")
+                            putExtra("subtitle", call.argument<String>("subtitle") ?: "Work · Due today")
+                            putExtra("notes", call.argument<String>("notes") ?: "")
+                            putExtra("itemId", call.argument<String>("itemId") ?: "")
+                            putExtra("date", call.argument<String>("date") ?: "")
+                            putExtra("kind", call.argument<String>("kind") ?: "task")
+                        }
+                        startService(svc)
+                        result.success(true)
+                    }
+                }
+                "consumePendingActions" -> {
+                    result.success(ReminderOverlayStore.consumePendingActions(this))
+                }
+                else -> result.notImplemented()
+            }
+        }
+        ReminderOverlayStore.liveActionHandler = { action, itemId, date, kind, minutes ->
+            runOnUiThread {
+                overlayChannel.invokeMethod(
+                    "onOverlayAction",
+                    mapOf(
+                        "action" to action,
+                        "itemId" to itemId,
+                        "date" to date,
+                        "kind" to kind,
+                        "minutes" to minutes,
+                    ),
+                )
+            }
+        }
     }
 
     private fun queryCalendars(): List<Map<String, Any?>> {
@@ -291,6 +351,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onDestroy() {
         WidgetStore.liveActionHandler = null
         WidgetStore.liveToggleHandler = null
+        ReminderOverlayStore.liveActionHandler = null
         super.onDestroy()
     }
 

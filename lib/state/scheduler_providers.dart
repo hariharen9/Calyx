@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/db/app_database.dart';
 import '../data/notifications/alarm_service.dart';
+import '../data/notifications/floating_overlay_service.dart';
 import '../data/notifications/notification_service.dart';
 import '../data/notifications/schedule_planner.dart';
 import '../data/models/item.dart';
@@ -30,7 +33,9 @@ class SchedulerController extends Notifier<NotificationScheduler> {
             // Synchronous best effort: keep the last known items if the stream
             // has not emitted; the daily refresh catches up otherwise.
             final items = ref.read(itemsProvider).value ?? const <Item>[];
-            return planAlerts(items, prefsRepo.current, ref.read(clockProvider).now());
+            final alerts = planAlerts(items, prefsRepo.current, ref.read(clockProvider).now());
+            unawaited(const FloatingOverlayService().syncAlerts(alerts, items, prefsRepo.current));
+            return alerts;
           },
           () => prefsRepo.current,
         );
@@ -39,7 +44,9 @@ class SchedulerController extends Notifier<NotificationScheduler> {
   /// Applies a list immediately (used at startup and on resume).
   Future<void> applyNow(List<PlannedAlert> alerts) async {
     final prefs = ref.read(prefsRepoProvider).current;
+    final items = ref.read(itemsProvider).value ?? const <Item>[];
     await state.apply(alerts, prefs);
+    await const FloatingOverlayService().syncAlerts(alerts, items, prefs);
   }
 
   /// Full rebuild from the latest database snapshot (startup, resume, time-zone
@@ -61,6 +68,9 @@ final notificationServiceProvider = Provider<NotificationService>((ref) => ref.w
 
 /// The service that owns loud alarms.
 final alarmServiceProvider = Provider<AlarmService>((ref) => ref.watch(schedulerProvider).alarms);
+
+/// The service that owns the TickTick-style floating bottom overlay.
+final floatingOverlayProvider = Provider<FloatingOverlayService>((ref) => const FloatingOverlayService());
 
 /// Database handle for background helpers.
 // ignore: unused_element

@@ -62,6 +62,7 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
       final notif = ref.read(notificationServiceProvider);
       notif.onTap = _handleNotificationTap;
       notif.onAction = _handleNotificationAction;
+      unawaited(ref.read(floatingOverlayProvider).attachActionHandler(_handleOverlayAction));
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncFromWidgets());
   }
@@ -73,6 +74,9 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
       if (launchPayload != null) {
         _handleNotificationTap(launchPayload);
       }
+    }
+    if (!kIsWeb) {
+      await ref.read(floatingOverlayProvider).drainPendingActions(_handleOverlayAction);
     }
     final toggles = await HomeWidgetBridge.consumePendingToggles();
     if (toggles.isNotEmpty && mounted) {
@@ -122,6 +126,39 @@ class AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver 
           if (info != null) {
             await ref.read(appActionsProvider).setItemDone(info.itemId, true);
           }
+        }
+    }
+  }
+
+  final Map<String, Item> _overlayUndoCache = <String, Item>{};
+
+  Future<void> _handleOverlayAction(
+    String action,
+    String itemId,
+    String date,
+    String kind,
+    int minutes,
+  ) async {
+    if (!mounted || itemId.isEmpty) return;
+    final actions = ref.read(appActionsProvider);
+    final existing = actions.item(itemId);
+    switch (action) {
+      case 'done':
+        if (existing != null && !existing.done) {
+          _overlayUndoCache[itemId] = existing;
+          await actions.toggleTask(itemId, showToast: false);
+        }
+      case 'undo':
+        final prev = _overlayUndoCache.remove(itemId);
+        if (prev != null) {
+          await actions.saveItem(prev);
+        } else if (existing != null && existing.done) {
+          await actions.setItemDone(itemId, false);
+        }
+      case 'tomorrow':
+        if (existing != null) {
+          final tomorrow = addKey(ymd(ref.read(clockProvider).now()), 1);
+          await actions.saveItem(existing.copyWith(date: tomorrow), message: 'Moved to tomorrow');
         }
     }
   }

@@ -10,7 +10,7 @@ String sortKey(Item i) => i.allDay ? '00:00' : (i.start ?? '99:99');
 /// `itemsOn(key)` — items occurring on a date key, sorted by time of day.
 List<Item> itemsOn(List<Item> items, String key) {
   final out = items
-      .where((i) => i.type == ItemType.task ? i.date == key : occursOn(i, key))
+      .where((i) => i.type == ItemType.task && i.done ? i.date == key : occursOn(i, key))
       .toList();
   out.sort((a, b) => sortKey(a).compareTo(sortKey(b)));
   return out;

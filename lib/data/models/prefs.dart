@@ -56,6 +56,7 @@ class Prefs {
     this.voiceWhisperModel = 'tiny.en',
     this.voiceAutoAddSeconds = 4,
     this.voiceAutoAddOnWeb = false,
+    this.floatingReminders = false,
   });
 
   final String theme;
@@ -110,6 +111,9 @@ class Prefs {
   /// Selected Whisper GGML model: `'tiny.en'`, `'base.en'`, `'tiny'`, or `'base'`.
   final String voiceWhisperModel;
 
+  /// Show a TickTick-style floating bottom overlay card when reminders fire.
+  final bool floatingReminders;
+
   /// Convenience used by the scheduler and legacy call sites.
   bool get hapticsEnabled => haptics != HapticsMode.off;
 
@@ -148,6 +152,7 @@ class Prefs {
     String? voiceWhisperModel,
     int? voiceAutoAddSeconds,
     bool? voiceAutoAddOnWeb,
+    bool? floatingReminders,
   }) =>
       Prefs(
         theme: theme ?? this.theme,
@@ -184,6 +189,7 @@ class Prefs {
         voiceWhisperModel: voiceWhisperModel ?? this.voiceWhisperModel,
         voiceAutoAddSeconds: voiceAutoAddSeconds ?? this.voiceAutoAddSeconds,
         voiceAutoAddOnWeb: voiceAutoAddOnWeb ?? this.voiceAutoAddOnWeb,
+        floatingReminders: floatingReminders ?? this.floatingReminders,
       );
 
   Map<String, Object?> toJson({bool includeLocal = true}) => <String, Object?>{
@@ -221,6 +227,7 @@ class Prefs {
         if (voiceWhisperModel != 'tiny.en') 'voiceWhisperModel': voiceWhisperModel,
         if (voiceAutoAddSeconds != 4) 'voiceAutoAddSeconds': voiceAutoAddSeconds,
         if (voiceAutoAddOnWeb) 'voiceAutoAddOnWeb': voiceAutoAddOnWeb,
+        if (floatingReminders) 'floatingReminders': floatingReminders,
       };
 
   String encode() => jsonEncode(toJson());
@@ -285,6 +292,7 @@ class Prefs {
       voiceWhisperModel: const {'tiny.en', 'base.en', 'tiny', 'base'}.contains(j['voiceWhisperModel'])
           ? j['voiceWhisperModel'] as String
           : 'tiny.en',
+      floatingReminders: pick<bool>('floatingReminders', false, isBool),
     );
   }
 
