@@ -110,7 +110,8 @@ class VoiceEngine {
         ..addAll(rivals.where((r) => r.label != draft.title));
     }
     if (options.isEmpty) return draft;
-    final confidence = (draft.confidence - .05 * math.min(2, rivals.length)).clamp(.2, .99);
+    final penalty = draft.confidence >= .9 ? .03 : .04;
+    final confidence = (draft.confidence - penalty * math.min(2, rivals.length)).clamp(.2, .99);
     return draft.copyWith(options: _dedupeOptions(options), confidence: confidence);
   }
 
@@ -310,14 +311,22 @@ class VoiceEngine {
     if (eventNouns) add(VoiceIntent.event, .45);
     if (eventStart && pnl.start != null) add(VoiceIntent.event, .3);
     if (taskWrapper) add(VoiceIntent.task, .6);
-    if (taskWrapper && pnl.start != null) add(VoiceIntent.reminder, .45);
+    if (taskWrapper && pnl.start != null && pnl.repeat == null) add(VoiceIntent.reminder, .45);
     if (actionStart && !_startsWithAny(low, <String>['start ', 'begin '])) add(VoiceIntent.task, .4);
-    if (taskVerbs && (pnl.start != null || pnl.date != null)) add(VoiceIntent.task, .45);
+    if (taskVerbs && (pnl.date != null && pnl.start == null || pnl.repeat != null)) add(VoiceIntent.task, .45);
+    if (pnl.repeat != null && !birthday && !eventNouns && !reminderFirst && !alarm) {
+      add(VoiceIntent.task, .65);
+    }
     if (pnl.allDay) add(VoiceIntent.event, .4);
     if (pnl.start != null) add(VoiceIntent.event, .3);
     if (pnl.start != null && !eventNouns && !actionStart) add(VoiceIntent.reminder, .45);
     // A bare action with a clock time ("call mom at 5") is a timed reminder.
-    if (pnl.start != null && actionStart) add(VoiceIntent.reminder, .3);
+    final hasForDuration = RegExp(r'\bfor\s+(?:an?\s+)?' + kAmountRegex.pattern).hasMatch(low);
+    if (pnl.start != null && actionStart && pnl.repeat == null && !hasForDuration) {
+      add(VoiceIntent.reminder, .6);
+    } else if (pnl.start != null && actionStart && !hasForDuration) {
+      add(VoiceIntent.reminder, .3);
+    }
     if (pnl.date != null && !eventNouns && !actionStart) add(VoiceIntent.task, .25);
     if (pnl.start == null && pnl.date == null && pnl.repeat != null) add(VoiceIntent.task, .2);
     final duration = extractDuration(low, now);

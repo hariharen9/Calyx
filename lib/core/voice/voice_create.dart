@@ -28,7 +28,8 @@ extension _CreateParsing on VoiceEngine {
     final location = intent == VoiceIntent.countdown ? (loc: null, rest: rest) : extractLocation(rest);
     rest = location.rest;
 
-    final span = extractDuration(rest, now);
+    final relFirst = intent == VoiceIntent.reminder || intent == VoiceIntent.alarm;
+    final span = extractDuration(rest, now, relativeFirst: relFirst);
     final pnl = parseNL(rest, now);
 
     var date = pnl.date;
@@ -94,7 +95,7 @@ extension _CreateParsing on VoiceEngine {
       case VoiceIntent.reminder:
         end = null;
         allDay = false;
-        _extractedTime = extractDuration(text, now);
+        _extractedTime = extractDuration(text, now, relativeFirst: true);
         if (start == null) {
           final rel = _extractedTime.minutes;
           if (rel != null) {
@@ -127,7 +128,8 @@ extension _CreateParsing on VoiceEngine {
           repeat = null;
         }
       case VoiceIntent.task:
-        start = null;
+        if (repeat == null) start = null;
+        if (start != null) date ??= today;
         end = null;
         allDay = false;
       case VoiceIntent.birthday:
@@ -223,10 +225,12 @@ extension _CreateParsing on VoiceEngine {
       ),
       if (allDay)
         const VoiceField(id: VoiceFieldId.time, label: 'Time', value: 'All day', editable: false)
-      else if (start != null && intent != VoiceIntent.task && intent != VoiceIntent.countdown)
+      else if (start != null && intent != VoiceIntent.countdown)
         VoiceField(
           id: VoiceFieldId.time,
-          label: intent == VoiceIntent.reminder || intent == VoiceIntent.alarm ? 'At' : 'Time',
+          label: intent == VoiceIntent.reminder || intent == VoiceIntent.alarm || intent == VoiceIntent.task
+              ? 'At'
+              : 'Time',
           value: end != null && intent == VoiceIntent.event
               ? '${_fieldTime(start, '24h')} – ${_fieldTime(end, '24h')}'
               : _fieldTime(start, '24h'),

@@ -232,11 +232,13 @@ String _spokenClock(String s) {
 
 String _units(String s) {
   s = s.replaceAll(RegExp(r'\bhalf an hour\b'), '30 minutes');
+  s = s.replaceAll(RegExp(r'\bhalf hour\b'), '30 minutes');
   s = s.replaceAll(RegExp(r'\ban hour and a half\b'), '90 minutes');
   s = s.replaceAll(RegExp(r'\bone and a half hours?\b'), '90 minutes');
   s = s.replaceAll(RegExp(r'\bquarter of an hour\b'), '15 minutes');
   s = s.replaceAll(RegExp(r'\bthree quarters of an hour\b'), '45 minutes');
   s = s.replaceAll(RegExp(r'\ban hour\b'), '60 minutes');
+  s = s.replaceAll(RegExp(r'\ba minute\b'), '1 minute');
   s = s.replaceAll(RegExp(r'\ba couple of\b'), '2');
   s = s.replaceAll(RegExp(r'\bcouple of\b'), '2');
   s = s.replaceAll(RegExp(r'\ba few\b'), '3');
@@ -272,6 +274,15 @@ String _periodOfDay(String s) {
       return time;
     },
   );
+  // Natural vague time-of-day phrases when no explicit clock time follows.
+  s = s.replaceAll(RegExp(r'\bthis morning\b(?!\s+(?:at\s+)?\d)'), 'today at 9 am');
+  s = s.replaceAll(RegExp(r'\bthis afternoon\b(?!\s+(?:at\s+)?\d)'), 'today at 2 pm');
+  s = s.replaceAll(RegExp(r'\bthis evening\b(?!\s+(?:at\s+)?\d)'), 'today at 6 pm');
+  s = s.replaceAll(RegExp(r'\btonight\b(?!\s+(?:at\s+)?\d)'), 'today at 8 pm');
+  s = s.replaceAll(RegExp(r'\btomorrow morning\b(?!\s+(?:at\s+)?\d)'), 'tomorrow at 9 am');
+  s = s.replaceAll(RegExp(r'\btomorrow afternoon\b(?!\s+(?:at\s+)?\d)'), 'tomorrow at 2 pm');
+  s = s.replaceAll(RegExp(r'\btomorrow evening\b(?!\s+(?:at\s+)?\d)'), 'tomorrow at 6 pm');
+  s = s.replaceAll(RegExp(r'\btomorrow night\b(?!\s+(?:at\s+)?\d)'), 'tomorrow at 8 pm');
   return s;
 }
 

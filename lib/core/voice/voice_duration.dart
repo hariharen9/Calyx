@@ -69,15 +69,33 @@ int? spanAmount(RegExpMatch m) {
 String _remove(String text, int start, int end) =>
     text.replaceRange(start, end, ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 
-/// Pulls "for/in N minutes" out of a phrase as a duration, so it does not leak
-/// into the title.
+final RegExp _clockAmountRegex = () {
+  final words = RegExp.escape(alternation(<String>{
+    'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+    'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen',
+    'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred',
+  }));
+  return RegExp(
+    '($words(?:\\s+$words)*|\\d+(?:\\.\\d+)?)'
+    r'\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)\b',
+  );
+}();
+
+/// Pulls "for/in N minutes" (or bare "N minutes" at the end) out of a phrase
+/// as a duration, so it does not leak into the title.
 ({int? minutes, String rest}) extractForMinutes(String text) {
   final re = RegExp(r'\b(?:for|in|within|after)\s+(?:an?\s+)?' + kAmountRegex.pattern);
   final m = re.firstMatch(text);
-  if (m == null) return (minutes: null, rest: text);
-  final mins = spanAmount(m);
-  if (mins == null) return (minutes: null, rest: text);
-  return (minutes: mins, rest: _remove(text, m.start, m.end));
+  if (m != null) {
+    final mins = spanAmount(m);
+    if (mins != null) return (minutes: mins, rest: _remove(text, m.start, m.end));
+  }
+  final bare = RegExp(r'\b' + _clockAmountRegex.pattern + r'\s*$').firstMatch(text);
+  if (bare != null) {
+    final mins = spanAmount(bare);
+    if (mins != null) return (minutes: mins, rest: _remove(text, bare.start, bare.end));
+  }
+  return (minutes: null, rest: text);
 }
 
 /// All time information in one phrase: a relative countdown, a range, or a
@@ -110,6 +128,18 @@ VoiceSpan extractDuration(String text, DateTime now, {bool relativeFirst = false
     if (mins != null) {
       final target = shift(mins);
       return VoiceSpan(minutes: mins, start: target.time, startDate: target.date, relative: true);
+    }
+  }
+
+  // Handle dropped preposition in natural speech, e.g. "finish working 15 minutes".
+  if (relativeFirst) {
+    final bareRel = _clockAmountRegex.firstMatch(text);
+    if (bareRel != null) {
+      final mins = spanAmount(bareRel);
+      if (mins != null && mins > 0) {
+        final target = shift(mins);
+        return VoiceSpan(minutes: mins, start: target.time, startDate: target.date, relative: true);
+      }
     }
   }
 
@@ -166,6 +196,7 @@ String stripTimePhrases(String text) {
   var s = text;
   final patterns = <RegExp>[
     RegExp(r'\b(?:in|after|within|for)\s+(?:an?\s+)?' + kAmountRegex.pattern),
+    RegExp(r'\b' + _clockAmountRegex.pattern),
     RegExp(r'\b(?:(?:from|between)\s+)?\d{1,2}(?::\d{2})?\s*(am|pm)?\s*(?:-|to|until|till|and)\s*\d{1,2}(?::\d{2})?\s*(am|pm)\b'),
     RegExp(r'\b(?:until|till|til|by)\s+(midnight|noon|end of day|eod|\d{1,2}(?::\d{2})?\s*(am|pm))\b'),
     RegExp(r'\b(?:at\s+)?\d{1,2}:\d{2}\s*(am|pm)?\b'),

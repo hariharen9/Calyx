@@ -472,5 +472,24 @@ void main() {
       // A timed "gotta" reads as a reminder.
       expect(r.intent, VoiceIntent.reminder);
     });
+
+    test('parses dropped prepositions, vague periods, and recurring timed tasks', () {
+      final rem = only('Remind me to finish working 15 minutes.');
+      expect(rem.intent, VoiceIntent.reminder);
+      expect(rem.title, 'Finish working');
+      expect(rem.start, '14:46');
+      expect(rem.confidence, greaterThanOrEqualTo(0.86));
+
+      final eve = only('call mom this evening');
+      expect(eve.intent, VoiceIntent.reminder);
+      expect(eve.title, 'Call mom');
+      expect(eve.start, '18:00');
+
+      final recTask = only('take vitamins every day at 8am');
+      expect(recTask.intent, VoiceIntent.task);
+      expect(recTask.title, 'Take vitamins');
+      expect(recTask.start, '08:00');
+      expect(recTask.repeat?.unit, 'day');
+    });
   });
 }
